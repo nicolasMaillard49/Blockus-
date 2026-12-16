@@ -17,3 +17,9 @@ Sur Vercel, importer ce dépôt en gardant la racine du projet. Le fichier `verc
 La progression et les parties sont enregistrées dans le navigateur, pour le domaine utilisé. Les licences des polices DM Sans et Space Grotesk se trouvent dans le dossier public.
 
 Dans Bilan, « Exporter mon historique (.md) » enregistre une copie locale des cours, erreurs, indices et coups des parties. Chaque export reflète les données au moment du téléchargement.
+
+## Commandes
+
+Pendant une partie, le menu en haut à gauche permet de changer de mode. Les consignes se replient au premier coup et le bouton Consignes les affiche de nouveau. Toucher le texte de la consigne ouvre le conseil détaillé.
+
+Pour poser un mur, glisser Horizontal ou Vertical jusqu'à une intersection et relâcher. Le vert indique un emplacement possible, le rouge une pose interdite. Sortir de la grille annule le geste. Il est aussi possible de sélectionner l'orientation puis de toucher l'intersection. Les animations peuvent être désactivées dans les réglages.

@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q),main=$('main'),modal=$('dialog');
-const initial={log:{},hints:{},done:{},miss:{},records:[],sound:true,coords:true,current:0,level:1,assist:true,match:null};
+const initial={motion:true,log:{},hints:{},done:{},miss:{},records:[],sound:true,coords:true,current:0,level:1,assist:true,match:null};
 let data;
 try{data={...initial,...JSON.parse(localStorage.getItem('sillage2'))}}catch{data={...initial}}
 let persistent=true;
@@ -26,23 +26,25 @@ const button=(a,label,ic='',cls='',title='')=>`<button data-a="${a}" class="${cl
 let timer;
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').className='show';timer=setTimeout(()=>$('#toast').className='',2600)}
 function head(){
+ document.body.classList.toggle('playing',training()||mode==='duel');
  $('nav').innerHTML=[['book','Cours'],['puzzle','Exercices'],['game','Jouer'],['chart','Bilan']].map(([ic,l],i)=>button('nav'+i,l,ic,page===i?'sel':'')).join('');
  $('.utils').innerHTML=button('nav3',xp()+' XP','zap','xp')+'<span class="divider"></span>'+button('sound','',data.sound?'sound':'mute','icon',data.sound?'Couper le son':'Activer le son')+button('settings','','gear','icon','Réglages')
 }
 function dialog(title,content){
- modal.innerHTML='<div class="dialogHead"><h2>'+title+'</h2>'+button('close','','x','icon','Fermer')+'</div><div class="dialogBody">'+content+'</div>';if(!modal.open)modal.showModal();modal.scrollTop=0
+ modal.setAttribute('aria-label',title);modal.innerHTML='<div class="dialogHead"><h2>'+title+'</h2>'+button('close','','x','icon','Fermer')+'</div><div class="dialogBody">'+content+'</div>';if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 function rules(){
- dialog('Règles du jeu',`<div class="rules"><h3>Le premier qui traverse gagne</h3><p>Tu joues le pion vert. Atteins n’importe quelle case de la ligne verte en haut. Le rouge vise la ligne du bas.</p><h3>Un coup par tour</h3><p>Avance d’une case à l’horizontale ou à la verticale, ou pose un mur. En duel, chacun commence avec dix murs.</p><h3>Quand les pions se touchent</h3><p>Si le pion voisin est accessible, tu peux sauter par-dessus. Si un mur ou le bord bloque la réception, tu peux passer en diagonale sur un côté libre de ce pion.</p><h3>Poser un mur</h3><p>Choisis l’orientation puis touche un petit repère entre quatre cases. Vérifie l’aperçu et confirme. Chaque mur couvre deux cases. Les murs peuvent se toucher, jamais se croiser ni se chevaucher. Chacun doit garder un chemin vers son but.</p><h3>Lire les distances</h3><p>En duel, le nombre de pas indique le plus court chemin sans tenir compte de l’autre pion. Un saut peut donc changer le résultat. Dans les cours de trajet, le rouge reste immobile et les sauts comptent.</p></div>`+button('close','Compris','check','primary'))
+ dialog('Règles du jeu',`<div class="rules"><h3>Le premier qui traverse gagne</h3><p>Tu joues le pion vert. Atteins n’importe quelle case de la ligne verte en haut. Le rouge vise la ligne du bas.</p><h3>Un coup par tour</h3><p>Avance d’une case à l’horizontale ou à la verticale, ou pose un mur. En duel, chacun commence avec dix murs.</p><h3>Quand les pions se touchent</h3><p>Si le pion voisin est accessible, tu peux sauter par-dessus. Si un mur ou le bord bloque la réception, tu peux passer en diagonale sur un côté libre de ce pion.</p><h3>Poser un mur</h3><p>Glisse le mur horizontal ou vertical sur le plateau. Relâche pour le poser dès que le viseur est vert. En rouge ou hors de la grille, le geste est annulé. Tu peux aussi choisir une orientation, puis viser directement sur le plateau. Chaque mur couvre deux cases. Les murs peuvent se toucher, jamais se croiser ni se chevaucher. Chacun doit garder un chemin vers son but.</p><h3>Lire les distances</h3><p>En duel, le nombre de pas indique le plus court chemin sans tenir compte de l’autre pion. Un saut peut donc changer le résultat. Dans les cours de trajet, le rouge reste immobile et les sauts comptent.</p></div>`+button('close','Compris','check','primary'))
 }
-let page=0,mode='lesson',id=0,v=0,s,historyTurns=[],ori='p',pending=null,hint=null,feedback='',bad=false,done=false,bonus=0,botTimer,wait=false,finished=false,review=-1,viewBetter=false,record=null;
+let page=0,mode='lesson',id=0,v=0,s,historyTurns=[],ori='p',hint=null,feedback='',bad=false,done=false,bonus=0,botTimer,wait=false,finished=false,review=-1,viewBetter=false,record=null;
 const kind=()=>courses[id][1],training=()=>mode==='lesson'||mode==='exercise';
 const wallOnly=()=>training()&&['wall','net','block'].includes(kind());
 function resetInput(){
- pending=null;hint=null;feedback='';bad=false;ori=wallOnly()?(id===7?'v':'h'):'p'
+ hint=null;feedback='';bad=false;ori=wallOnly()?(id===7?'v':'h'):'p'
 }
-function stop(){window.scrollTo(0,0);clearTimeout(botTimer);wait=false;$('#toast').className='';modal.close()}
-function lesson(i,variant=0){
+function stop(){abortDrag();window.scrollTo(0,0);clearTimeout(botTimer);wait=false;$('#toast').className='';modal.close()}
+function lesson(i,variant=0,show=true){
+ guideOpen=show;
  stop();id=i;v=variant;page=v?1:0;mode=v?'exercise':'lesson';
  if(!v){data.current=i;save()}
  historyTurns=[];s=position(i,v);done=false;bonus=0;resetInput();render()
@@ -51,6 +53,7 @@ function restore(ts){
  let t=state();return ts.map(([a,b])=>{let old=t;t=play(t,a,0);if(b!=null)t=play(t,b,1);return {s:old,a,b}})
 }
 function startGame(resume=false){
+ guideOpen=!resume;
  stop();page=2;mode='duel';done=false;finished=false;record=null;
  const match=resume&&data.match;
  if(match)data.level=match.level;
@@ -67,7 +70,7 @@ function boardHTML(){
  const turn=(k)=>{
  const name=k?(lessons?'Adversaire':bots[data.level]):'Toi';
  const n=distance(s,k);
- return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi de jouer</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||kind()==='race'?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
+ return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||kind()==='race'?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
  };
  const active=ori==='p'&&!wait&&!done&&mode!=='review',legal=active?moves(s.g,s.p[0],s.p[1]):[];
  let cells='',bars='',dots='',coords='',trace='';
@@ -89,7 +92,7 @@ function boardHTML(){
  }
  function bar(w,cl=''){
  if(!iswall(w))return;
- let i=index(w.slice(1));bars+='<i class="bar '+w[0]+' '+cl+'" style="--c:'+fileOf(i)+';--r:'+row(i)+'"></i>'
+ let i=index(w.slice(1));bars+='<i data-wall="'+w+'" class="bar '+w[0]+' '+cl+'" style="--c:'+fileOf(i)+';--r:'+row(i)+'"></i>'
  }
  const prev=historyTurns.at(-1);
  s.walls.forEach(w=>bar(w,duel&&prev?.b===w?'recent':''));
@@ -97,54 +100,68 @@ function boardHTML(){
  if(ori!=='p'&&!done&&!wait&&mode!=='review'){
  for(let i of anchors){
  let w=ori+nameOf(i);if(!fits(s,w))continue;
- dots+=`<button aria-label="${desc(w)}" data-a="anchor${w}" class="anchor ${w===pending?'picked':''}" style="--c:${fileOf(i)};--r:${row(i)}"></button>`
+ dots+=`<button aria-label="${desc(w)}" data-a="anchor${w}" class="anchor" style="--c:${fileOf(i)};--r:${row(i)}"></button>`
  }}
- if(pending)bar(pending,'pending');
- if(hint?.a!==pending)bar(hint?.a,'suggest');
- return `<section class="arena">${turn(1)}<div class="board"><div class="grid">${cells}${bars}${dots}${coords}${trace}</div></div>${turn(0)}</section>`
+ bar(hint?.a,'suggest');
+ return `<section class="arena">${turn(1)}<div class="board"><div class="grid ${ori!=='p'&&!done&&!wait?'wallMode':''}">${cells}${bars}${dots}${coords}${trace}</div></div>${turn(0)}</section>`
 }
 function selector(){
- if(done||wait||mode==='review'||(!wallOnly()&&(!s.n[0]||(training()&&kind()!=='race'))))return '';
+ if(done||mode==='review'||(!wallOnly()&&(!s.n[0]||(training()&&kind()!=='race'))))return '';
  return '<div class="selector">'+(wallOnly()?'':button('p','Pion','move',ori==='p'?'chosen':''))+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join('')+'</div>'
 }
 function coach(msg,title='Conseil de Milo'){
  return `<div class="coach ${bad?'bad':''}">${milo()}<div><strong>${title}</strong><p aria-live="polite">${msg}</p></div></div>`
 }
-function controls(){
- let act=pending?button('confirm','Poser le mur','check','primary'):hint?button('hide','Masquer l’indice','eye','primary'):button('hint','Voir un indice','bulb','primary');
- if(mode==='duel'&&!data.assist&&!pending)act=button('help','Règles du jeu','help','secondary');
- return `<div class="actions">${act}${mode==='duel'?button('undo','','undo','square','Annuler le dernier tour'):button('restart','','reset','square','Recommencer')}</div>`
+let guideOpen=true;
+function gameMenu(){
+ const options=[['nav0','Cours','book'],['nav1','Exercices','puzzle'],['nav2','Jouer contre un bot','game'],['nav3','Bilan et historique','chart']];
+ if(!done)options.push(['detail',training()?'Conseil de Milo':'Consignes du duel','target']);
+ if(mode==='lesson')options.push(['demo','Démonstration','eye']);
+ options.push(['help','Règles du jeu','help'],['settings','Réglages','gear']);
+ dialog('Sillage', '<div class="gameMenu">'+options.map(([a,l,i])=>button(a,l,i,'item')).join('')+'</div>')
 }
-function instruction(){
- return pending?desc(pending)+'. Confirme ou choisis un autre emplacement.':ori!=='p'?'Touche une intersection pour prévisualiser le mur.':''
-}
-function panel(){
- if(mode==='duel')return duelPanel();
- if(mode==='review')return reviewPanel();
- let [title,type,goal,tip,summary]=courses[id];
+function objective(){
  const start=position(id,v);
+ let goal=courses[id][2];
  if(goal.includes('{gain}'))goal=goal.replace('{gain}',effects(start,play(start,solutions(start,id)[0],0)).net);
- goal=goal.replace('{steps}',path(start,0,true).length);
- const actions=historyTurns.length;
- const progress=courses.map((c,i)=>`<i class="${i===id?'now':data.done[key(i,v)]?'completed':''}"></i>`).join('');
- const caption=v?'Exercice '+(v===1?'A':'B')+' · '+pad(id+1):'Leçon '+pad(id+1)+' <span>/ 12</span>';
- const intro=`<div class="line"><strong class="lessonLabel">${icon(v?'puzzle':'book',19)}${caption}</strong>${button('list',v?'Exercices':'Parcours','list','plain')}</div><div class="progress">${progress}</div>`;
- const extra=type==='race'&&actions?'Il te reste '+distance(s,0)+' pas, contre '+distance(s,1)+' pour le rouge. Compare les distances avant de jouer.':tip;
- return intro+(done?`<div class="success">${icon('check',24)}${v?'Exercice réussi':'Leçon réussie'}${bonus?' · +20 XP':''}</div><h1>${title}</h1><p class="goal">${feedback}</p>${coach(summary,'À retenir')}<div class="actions">${button('next',v===2&&id===11?'Voir mon bilan':!v&&id===11?'Passer aux exercices':v?'Exercice suivant':'Leçon suivante','play','primary')}${button('restart','','reset','square','Rejouer')}</div>${!v?button('variant','Travailler ce motif','puzzle','textBtn'):button('course','Revoir le cours','book','textBtn')}`:
- `<h1>${title}</h1><p class="goal">${goal}</p>${selector()}${instruction()?'<p class="prompt">'+instruction()+'</p>':''}
- ${coach(feedback||(v?'Joue sans aide pour tester ta lecture du plateau. Si tu bloques, demande un indice.':extra),bad?'Essaie encore':hint?'Indice de Milo':v?'À toi de trouver':'Conseil de Milo')}${controls()}`)
+ return goal.replace('{steps}',path(start,0,true).length)
 }
-function render(){
- head();
- main.className='game';
- main.innerHTML=boardHTML()+'<section class="side"><div class="card">'+panel()+'</div><div class="links">'+button('help','Règles du jeu','help','plain')+(mode==='duel'?button('quit','Changer de bot','game','plain'):mode==='lesson'?button('demo','Démonstration','eye','plain'):'')+'</div></section>'
+function detail(){
+ const dueling=mode==='duel';
+ const text=dueling?'Rejoins la ligne verte en premier. À chaque tour, avance ou pose un mur. Les compteurs indiquent les murs restants et la distance au but.':objective();
+ const tip=feedback||(!dueling&&!v?courses[id][3]:'');
+ dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+(selector()?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sors de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?'Indice de Milo':'Conseil de Milo'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
 }
-function duelPanel(){
- let last=historyTurns.at(-1),victory=win(s.p[0],0);
- if(finished)return `<div class="lessonLabel">${icon('game')}Duel terminé · ${historyTurns.length} tours</div><h1>${victory?'Victoire !':'Défaite'}</h1><p class="goal">${victory?'Tu as franchi la ligne avant '+bots[data.level]:bots[data.level]+' a rejoint la ligne rouge en premier'}. +${victory?30:5} XP</p>${coach('Revois chaque tour et compare ton choix avec une suggestion du moteur.','Analyse de partie')}<div class="actions">${button('review','Analyser la partie','chart','primary')}</div>${button('again','Rejouer','reset','textBtn')}`;
- const m=last?.b;
- const txt=m==null?'À toi d’ouvrir la partie.':iswall(m)?desc(m)+'.':bots[data.level]+' a avancé en '+nameOf(m)+'.';
- return `<div class="line"><strong class="lessonLabel">${icon('game')}Tour ${historyTurns.length+(wait?0:1)}</strong><span>${levels[data.level]}</span></div><h1>Duel contre ${bots[data.level]}</h1><p class="goal">${wait?'Ton adversaire réfléchit…':txt}</p>${selector()}${instruction()?'<p class="prompt">'+instruction()+'</p>':''}${coach(feedback||(data.assist?'Tu peux demander une suggestion avant de jouer. Les compteurs indiquent les murs restants et la distance au but.':'Avance ou pose un mur. Tu pourras analyser la partie à la fin.'),hint?'Suggestion de Milo':data.assist?'Duel assisté':'Duel libre')}${wait?'<div class="thinking"></div>':controls()}`
+function compactInfo(){
+ const dueling=mode==='duel';
+ let title=dueling?'Duel contre '+bots[data.level]:courses[id][0];
+ let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1)):(v?'Exercice '+(v===1?'A':'B')+' · '+pad(id+1):'Leçon '+pad(id+1)+' / 12');
+ const bar='<div class="toolbar">'+button('menu','','list','tool','Menu')+button(dueling?'detail':'list','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div>';
+ if(done){
+  const won=dueling&&win(s.p[0],0);
+  const label=dueling?(won?'Victoire !':'Défaite'):(v?'Exercice réussi':'Leçon réussie');
+  const extra=dueling?(won?30:5):bonus;
+  const next=dueling?'Analyser':v===2&&id===11?'Mon bilan':!v&&id===11?'Exercices':v?'Exercice suivant':'Leçon suivante';
+  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary','Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
+ }
+ let message='',action='detail',tone='';
+ if(bad){message=feedback;tone='error'}
+ else if(hint){message=feedback;tone='clue'}
+ else if(guideOpen)message=dueling?'Vise la ligne verte. Touche une case ou glisse un mur depuis son bouton.':objective();
+ const caption=message?'<div class="caption '+tone+'">'+button(action,'<span>'+message+'</span>',bad?'help':hint?'bulb':'target','brief')+button('dismiss','','x','tool','Masquer les consignes')+'</div>':'';
+ let middle=hint?button('hide','Masquer','eye','lit'):dueling&&!data.assist?button('help','Règles','help'):button('hint','Indice','bulb');
+ let tools='<div class="playtools">'+button('instructions','Consignes','book',guideOpen?'lit':'')+middle+(dueling?button('undo','Annuler','undo'):button('restart','Rejouer','reset'))+'</div>';
+ return bar+'<div class="dock'+(wait?' waiting':'')+'">'+caption+selector()+tools+'</div>'
+}
+function recap(){
+ const dueling=mode==='duel';
+ dialog(dueling?'Fin du duel':'À retenir',dueling?'<p>'+historyTurns.length+' tours contre '+bots[data.level]+'. Revois tes décisions coup par coup.</p>':'<p>'+feedback+'</p>'+coach(courses[id][4],'Conseil de Milo')+button(v?'course':'variant',v?'Revoir le cours':'Travailler ce motif',v?'book':'puzzle','textBtn')+button('close','Compris','check','primary'))
+}
+function render(before){
+ abortDrag();
+ head();main.className='focus';
+ main.innerHTML=boardHTML()+'<section class="panel">'+compactInfo()+'</section>';
+ animateTurn(before,s,done)
 }
 function compare(s,t){
  const e=effects(s,t);
@@ -168,7 +185,7 @@ function analyse(turn=0){
  main.innerHTML=boardHTML()+'<section class="side"><div class="card">'+detail+'</div></section>'
 }
 function wrong(message){
- feedback=message;bad=true;hint=null;pending=null;
+ feedback=message;bad=true;hint=null;
  data.miss[key(id,v)]=(data.miss[key(id,v)]||0)+1;save();chime(0);render()
 }
 function nextStep(){
@@ -184,6 +201,7 @@ function submit(a){
  if(wait||done)return;
  if(iswall(a)&&!place(s,a,0))return toast('Chaque pion doit garder un passage.');
  if(!iswall(a)&&!moves(s.g,s.p[0],s.p[1]).includes(a))return;
+ guideOpen=false;
  const t=play(s,a,0);
  if(training()){
  const type=kind(),sol=solutions(s,id),e=effects(s,t);
@@ -211,28 +229,28 @@ function submit(a){
  if(iswall(a))hint={path:path(s,1),k:1};
  }else if(type==='route')feedback=nextStep();
  else feedback=(iswall(a)?'Le mur lui ajoute '+e.opp+' pas. ':'')+'Le rouge avance en '+nameOf(s.p[1])+'. Il te reste '+distance(s,0)+' pas, contre '+distance(s,1)+' pour lui.';
- chime(done?2:1);render();return
+ chime(done?2:1);render(prev);return
  }
  const h={s,a};historyTurns.push(h);s=t;resetInput();chime();
- if(win(s.p[0],0))return finish(true);
- wait=true;render();
+ if(win(s.p[0],0))return finish(true,h.s);
+ wait=true;render(h.s);
  botTimer=setTimeout(()=>{
  const b=choose(s,1,data.level);h.b=b;s=play(s,b,1);wait=false;
- if(win(s.p[1],1))return finish(false);
- saveMatch();chime();render()
- },450)
+ if(win(s.p[1],1))return finish(false,t);
+ saveMatch();chime();render(t)
+ },480)
 }
-function finish(won){
+function finish(won,before){
  finished=true;wait=false;done=true;
  record={won,at:Date.now(),level:data.level,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),turns:historyTurns.map(h=>[h.a,h.b])};
- data.records.unshift(record);saveMatch();chime(won?2:0);render()
+ data.records.unshift(record);saveMatch();chime(won?2:0);render(before)
 }
 function clue(){
  const a=training()?solutions(s,id)[0]:choose(s,0,1);
  if(a==null)return;
  if(training()){const k=key(id,v);data.hints[k]=(data.hints[k]||0)+1;save()}
- bad=false;pending=null;hint={a};ori=iswall(a)?a[0]:'p';
- feedback=(iswall(a)?desc(a)+'. Touche son centre, puis confirme. ':'Avance en '+nameOf(a)+'. ')+(training()?kind()==='race'&&!iswall(a)?'Continue vers le haut. Tu as le temps d’arriver avant lui.':courses[id][3]:compare(s,play(s,a,0)));
+ guideOpen=false;bad=false;hint={a};ori=iswall(a)?a[0]:'p';
+ feedback=(iswall(a)?desc(a)+'. Glisse le mur sur le repère et relâche. ':'Avance en '+nameOf(a)+'. ')+(training()?kind()==='race'&&!iswall(a)?'Continue vers le haut. Tu as le temps d’arriver avant lui.':courses[id][3]:compare(s,play(s,a,0)));
  if(training()&&kind()==='route')hint.path=[a,...path(step(s,a,0),0,true)];
  if(iswall(a))hint.path=path(play(s,a,0),1),hint.k=1;
  render()
@@ -275,8 +293,9 @@ function stats(more=false){
  <p class="note">${persistent?'Progression enregistrée sur ce navigateur.':'Stockage indisponible. Progression limitée à cette session.'} 20 XP par nouvelle position réussie, 30 par victoire et 5 par défaite.</p></section>`
  if(more)window.scrollTo(0,y)
 }
-function settings(){dialog('Réglages',toggle('sound','Effets sonores',data.sound)+toggle('coords','Coordonnées du plateau',data.coords)+toggle('assist','Indices en duel',data.assist)+'<p class="note">Les indices proposent un coup à partir des distances. Ils ne garantissent pas la victoire.</p>')}
+function settings(){dialog('Réglages',toggle('sound','Effets sonores',data.sound)+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations des pions',data.motion!==false)+toggle('assist','Indices en duel',data.assist)+'<p class="note">Les indices proposent un coup à partir des distances. Ils ne garantissent pas la victoire.</p>')}
 function act(a){
+ if(drag)return;
  if(wait&&!['sound','help','close'].includes(a))return toast('Le bot joue son coup…');
  if(a.startsWith('study'))return lesson(...a.slice(5).split('-').map(Number));
  if(a.startsWith('level')){data.level=+a.slice(5);save();return setup()}
@@ -285,12 +304,17 @@ function act(a){
  if(a.startsWith('anchor')){
  const w=a.slice(6);
  if(!place(s,w,0))return toast('Ce mur fermerait le dernier chemin.');
- pending=w===pending?null:w;bad=false;feedback='';hint=null;chime();return render()
+ return submit(w)
  }
  switch(a){
  case 'close':return modal.close();
+ case 'menu':return gameMenu();
+ case 'instructions':if(bad||hint){bad=false;hint=null;feedback='';guideOpen=true}else guideOpen=!guideOpen;return render();
+ case 'detail':return detail();
+ case 'summary':return recap();
+ case 'dismiss':guideOpen=false;if(hint)hint=null;bad=false;feedback='';return render();
  case 'settings':return settings();
- case 'sound':case 'coords':case 'assist':
+ case 'sound':case 'motion':case 'coords':case 'assist':
  data[a]=!data[a];save();if(a==='sound'&&data.sound)chime();
  if(a==='sound')head();else if(mode==='setup'){const wasOpen=modal.open;setup();if(wasOpen)settings()}else if(mode==='review')analyse(review);else if(mode==='demo')demo(exampleChoice);else if(mode!=='stats'){if(a==='assist'&&mode==='duel')resetInput();render()}
  if(modal.open)settings();return;
@@ -309,15 +333,15 @@ function act(a){
  case 'nav3':return stats();
  case 'more':gamesShown+=10;return stats(true);
  case 'journal':return exportJournal();
- case 'restart':return lesson(id,v);
+ case 'restart':return lesson(id,v,false);
  case 'course':return lesson(id);
  case 'variant':return lesson(id,data.done[key(id,1)]?2:1);
  case 'next':return !v?id===11?catalog(true):lesson(id+1):v===1?lesson(id,2):id===11?stats():lesson(id+1,1);
- case 'p':case 'h':case 'v':resetInput();ori=a;return render();
+ case 'p':case 'h':case 'v':guideOpen=false;resetInput();ori=a;return render();
  case 'hint':return clue();
  case 'hide':resetInput();return render();
- case 'confirm':return submit(pending);
- case 'undo':if(!historyTurns.length)return toast('Aucun tour à annuler.');s=historyTurns.pop().s;resetInput();saveMatch();return render();
+
+ case 'undo':{if(!historyTurns.length)return toast('Aucun tour à annuler.');const old=s;s=historyTurns.pop().s;resetInput();saveMatch();return render(old)}
  case 'new':if(data.match?.turns.length)return dialog('Nouvelle partie','<p>La partie en cours sera remplacée.</p>'+button('again','Commencer','game','primary')+button('close','Annuler','','textBtn'));
  case 'again':return startGame();
  case 'resume':return startGame(true);
@@ -328,12 +352,12 @@ function act(a){
  }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-a]');if(el)act(el.dataset.a);else if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&(pending||hint)&&!done){resetInput();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&(hint||guideOpen||bad)&&!done&&document.body.classList.contains('playing')){guideOpen=false;resetInput();render()}});
 lesson(data.current)
 
 let exampleChoice=0;
 function demo(second=0){
- exampleChoice=second;mode='demo';page=0;v=0;done=true;historyTurns=[];resetInput();
+ modal.close();exampleChoice=second;mode='demo';page=0;v=0;done=true;historyTurns=[];resetInput();
  s=position(id,0);
  const [alt,title,why,solution]=demos[id],a=second?solutions(s,id)[0]:alt.length===2?index(alt):alt;
  const after=play(s,a,0);

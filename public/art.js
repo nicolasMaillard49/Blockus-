@@ -1,4 +1,5 @@
 const icons={
+flag:'<path d="M5 22V3h14l-3 5 3 5H5"/>',
 book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
 puzzle:'<path d="M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 1 0-5z"/>',
 game:'<path d="M8 5h8q4 0 5 5l1 7q-1 5-6-1H8q-5 6-6 1l1-7q1-5 5-5Z"/><path d="M6 10.5h5m-2.5-2.5v5m6-2h.3m2.5-2h.3"/>',
