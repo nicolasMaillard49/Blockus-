@@ -51,7 +51,7 @@ function miloQuestion(){
 }
 function softClue(){
  assisted=true;
- if(training()){const k=key(id,v);data.hints[k]=(data.hints[k]||0)+1;save()}
+ if(training()){const k=key(id,v);data.hints[k]=(data.hints[k]||0)+1;checkpoint()}
  guideOpen=false;bad=false;hint={soft:true};feedback=miloQuestion();render()
 }
 

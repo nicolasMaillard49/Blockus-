@@ -21,10 +21,24 @@ vm.runInContext(`
 assert.equal(data.current,1);
 assert.equal(data.coords,false);
 assert.equal(xp(),20);
-act('resume');assert.equal(s.p.join(), '67,13');
+assert.equal(mode,'duel');assert.equal(s.p.join(), '67,13');
+assert.equal((selector().match(/<button/g)||[]).length,2);
+assert(!selector().includes('Pion'));
+assert(boardHTML().includes('Aller en'));
+act('h');assert.equal(ori,'h');act('h');assert.equal(ori,'p');
+act('v');assert.equal(ori,'v');act('v');assert.equal(ori,'p');
 act('undo');assert.equal(s.p.join(), '76,4');
-submit(67);events.fn();const resumed=JSON.stringify(s);
-lesson(0);act('resume');assert.equal(JSON.stringify(s),resumed);
+submit(67);assert(wait);assert.equal(data.match.turns.length,1);
+data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
+assert(wait);assert.equal(s.p[0],67);events.fn();assert(!wait);
+assert.equal(data.match.turns.length,1);assert(data.match.turns[0][1]!=null);
+const resumed=JSON.stringify(s);
+lesson(0,4);act('hint');act('hide');submit(solutions(s,id)[0]);assert(!done);
+const savedExercise=JSON.stringify(s);
+data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
+assert.equal(v,4);assert.equal(assisted,true);assert.equal(JSON.stringify(s),savedExercise);
+assert.equal(historyTurns.length,1);
+act('resume');assert.equal(JSON.stringify(s),resumed);
 act('hint');assert.equal(hint.soft,true);assert.equal(hint.a,undefined);act('hide');
 for(let stepNo=0;!finished&&stepNo<100;stepNo++){
  submit(choose(s,0,1));if(wait)events.fn()
@@ -57,7 +71,7 @@ lesson(2,7);submit(solutions(s,id)[0]);stats();assert(!modal.innerHTML.includes(
 const box={left:0,top:0,width:360,height:360};
 for(const w of allWalls){const j=index(w.slice(1));assert.equal(locateWall(box,40*(fileOf(j)+1),40*(row(j)+1),w[0]),w)}
 assert.equal(locateWall(box,-1,50,'h'),null);
-console.log('Pass: saved duel, undo, replay, 6 themes, 468 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
+console.log('Pass: saved duel, undo, replay, 7 themes, 468 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
 `,context)
 vm.runInContext(`
 const hashes=new Set();
@@ -74,7 +88,7 @@ for(let i=0;i<themes.length;i++)for(let side=0;side<2;side++){
  paintModel(canvas,i,side);assert.equal(hash(),start)
 }
 assert.equal(hashes.size,2*themes.length);
-console.log('Pass: 12 distinct 3D renders, movement frames and return to rest.');
+console.log('Pass: 14 distinct 3D renders, movement frames and return to rest.');
 `,context)
 vm.runInContext(`
 lesson(4);const startGrid=boardHTML(),initialCount=data.hints[key(4,0)];
@@ -85,6 +99,16 @@ assert(modal.innerHTML.includes('Montrer la solution'));
 act('close');act('peek');assert.equal(data.hints[key(4,0)],initialCount+1);
 act('reveal');assert(solutions(s,id).includes(hint.a));assert(!modal.open);
 act('hide');data.assist=false;startGame();assert(!main.innerHTML.includes('Astuce de Milo'));
+assert(fingerLift(box,'v')>=89);assert(fingerLift(box,'h')>=72);
+window.innerHeight=332;
+const wide={left:0,top:39,width:250,height:250};
+for(const o of ['h','v']){
+ const y=wide.top+wide.height*8/9+fingerLift(wide,o);
+ assert(y<=310);assert.equal(aimedWall(wide,100,y,o,true),locateWall(wide,100,wide.top+wide.height*8/9,o))
+}
+delete window.innerHeight;
+assert.equal(new Set(themes.map((_,i)=>landscape(i))).size,7);
+assert.equal(data.theme,6);assert(hedge('vb3').includes('rotate(90)'));
 let tries=0;
 for(let size of [235,284,343,389,402,760]){
  const rect={left:15,top:82,width:size,height:size};
@@ -122,6 +146,7 @@ for(const orientation of ['h','v']){
   const w=locateWall(box,160,y,orientation);assert.equal(preview,w);
   assert.equal(s.walls.length,0);fire('pointerup',160,y+dy);
   assert.equal(s.walls.join(),w);assert.equal(drag,null);
+  assert.equal(ori,'p');assert(boardHTML().includes('class="hedge"'));
  }
  startGame();fire('pointerdown',180,490);fire('pointermove',160,160+dy);
  fire('pointerup',-3,160+dy);assert.equal(s.walls.length,0);

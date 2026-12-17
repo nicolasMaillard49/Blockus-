@@ -31,7 +31,7 @@ function viewport(){
  if(view&&Math.abs(view.scale-1)<.01){
   document.documentElement.style.setProperty('--screen',Math.floor(view.height)+'px')
  }
- fitModal();positionMilo()
+ fitModal();positionMilo();layoutScene()
 }
 window.addEventListener('resize',viewport);
 window.addEventListener('pageshow',viewport);
@@ -58,8 +58,28 @@ function stop(){abortDrag();window.scrollTo(0,0);clearTimeout(botTimer);wait=fal
 function lesson(i,variant=0,show=true){
  guideOpen=show;assisted=false;
  stop();id=i;v=variant;page=v?1:0;mode=v?'exercise':'lesson';
- if(!v){data.current=i;save()}
- historyTurns=[];s=position(i,v);done=false;bonus=0;resetInput();render()
+ if(!v)data.current=i
+ historyTurns=[];s=position(i,v);done=false;bonus=0;resetInput();checkpoint();render()
+}
+function checkpoint(){
+ if(!training())return;
+ data.lastPlay='practice';
+ data.practice=done?null:{id,v,assisted,setup:courses[id][5][v],moves:historyTurns.map(h=>h.a)};
+ save()
+}
+function restoreSession(){
+ if(data.match&&(data.lastPlay==='duel'||(!data.lastPlay&&data.match.turns?.length)))return startGame(true);
+ const p=data.practice;
+ if(!p||!courses[p.id]||courses[p.id][5][p.v]!==p.setup||!Array.isArray(p.moves))return lesson(data.current);
+ stop();id=p.id;v=p.v;page=v?1:0;mode=v?'exercise':'lesson';
+ s=position(id,v);historyTurns=[];
+ for(const a of p.moves){
+  if(!solutions(s,id).includes(a))return lesson(id,v);
+  const h={s,a};historyTurns.push(h);s=play(s,a,0);
+  if(kind()==='race'&&!win(s.p[0],0)){h.b=path(s,1,true)[0];s=step(s,h.b,1)}
+ }
+ assisted=p.assisted;guideOpen=!historyTurns.length;done=false;bonus=0;
+ resetInput();render()
 }
 function restore(ts){
  let t=state();return ts.map(([a,b])=>{let old=t;t=play(t,a,0);if(b!=null)t=play(t,b,1);return {s:old,a,b}})
@@ -71,10 +91,13 @@ function startGame(resume=false){
  if(match)data.level=match.level;
  historyTurns=match?restore(match.turns):[];
  const last=historyTurns.at(-1);
- s=last?play(play(last.s,last.a,0),last.b,1):state();
+ s=last?play(last.s,last.a,0):state();
+ if(last&&last.b==null){resetInput();return queueReply(last)}
+ if(last)s=play(s,last.b,1);
  resetInput();saveMatch();render()
 }
 function saveMatch(){
+ data.lastPlay=finished?'practice':'duel';
  data.match=finished?null:{turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
 }
 function boardHTML(){
@@ -104,7 +127,7 @@ function boardHTML(){
  }
  function bar(w,cl=''){
  if(!iswall(w))return;
- let i=index(w.slice(1));bars+='<i data-wall="'+w+'" class="bar '+w[0]+' '+cl+'" style="--c:'+fileOf(i)+';--r:'+row(i)+'"></i>'
+ let i=index(w.slice(1));bars+='<i data-wall="'+w+'" class="bar '+w[0]+' '+cl+'" style="--c:'+fileOf(i)+';--r:'+row(i)+'">'+(data.theme===6?hedge(w):'')+'</i>'
  }
  const prev=historyTurns.at(-1);
  s.walls.forEach(w=>bar(w,duel&&prev?.b===w?'recent':''));
@@ -119,7 +142,7 @@ function boardHTML(){
 }
 function selector(){
  if(done||mode==='review'||(!wallOnly()&&(!s.n[0]||(training()&&kind()!=='race'))))return '';
- return '<div class="selector">'+(wallOnly()?'':button('p','Pion','move',ori==='p'?'chosen':''))+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join('')+'</div>'
+ return '<div class="selector">'+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join('')+'</div>'
 }
 function coach(msg,title='Conseil de Milo'){
  return `<div class="coach ${bad?'bad':''}">${milo()}<div><strong>${title}</strong><p aria-live="polite">${msg}</p></div></div>`
@@ -192,7 +215,7 @@ function render(before){
  abortDrag();
  head();main.className='focus';
  main.innerHTML=boardHTML()+'<section class="panel">'+compactInfo()+'</section>';
- drawModels(main);positionMilo();animateTurn(before,s,done)
+ drawModels(main);positionMilo();refreshScene();animateTurn(before,s,done)
 }
 function compare(s,t){
  const e=effects(s,t);
@@ -202,7 +225,7 @@ let readText='';
 function readView(title,sub,brief,text,buttons){
  readText=text;head();main.className='focus';
  main.innerHTML=boardHTML()+'<section class="panel"><div class="toolbar">'+button('menu','','list','tool','Menu')+button('explain','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div><div class="dock reading"><div class="caption">'+button('explain','<span>'+brief+'</span>','bulb','brief')+'</div><div class="finishbuttons">'+buttons+'</div></div></section>';
- drawModels(main)
+ drawModels(main);refreshScene()
 }
 function analyse(turn=0){
  stop();mode='review';review=turn;page=3;s=historyTurns[review].s;resetInput();done=true;
@@ -217,7 +240,7 @@ function analyse(turn=0){
 function wrong(message){
  feedback=message;bad=true;hint=null;assisted=true;
  if(data.log[key(id,v)])data.log[key(id,v)].mastered=false;
- data.miss[key(id,v)]=(data.miss[key(id,v)]||0)+1;save();chime(0);render()
+ data.miss[key(id,v)]=(data.miss[key(id,v)]||0)+1;checkpoint();chime(0);render()
 }
 function nextStep(){
  const route=path(s,0,true),len=route.length;
@@ -255,16 +278,20 @@ function submit(a){
  done=!['route','race'].includes(type)||win(s.p[0],0);
  if(done){
  const k=key(id,v);bonus=data.done[k]?0:20;data.log[k]={mastered:!assisted||!!data.log[k]?.mastered,first:data.log[k]?.first||Date.now(),count:(data.log[k]?.count||Number(!!data.done[k]))+1};
- data.done[k]=true;save();
+ data.done[k]=true;
  feedback=type==='route'?'Tu as atteint la ligne en '+historyTurns.length+(historyTurns.length===1?' coup':' coups')+', sans détour inutile.':type==='race'?'Tu as franchi la ligne en premier en '+historyTurns.length+' tours.':iswall(a)?'Le rouge fait '+e.opp+' pas de plus. '+(e.me?'Ton détour coûte '+e.me+' pas. ':'Ton trajet reste intact. ')+compare(prev,t):'De '+nameOf(prev.p[0])+' à '+nameOf(a)+' en un seul coup. '+(type==='jump'?'Tu as gagné un temps grâce au saut.':'Tu as choisi une sortie latérale qui réduit le trajet.');
  if(iswall(a))hint={path:path(s,1),k:1};
  }else if(type==='route')feedback=nextStep();
  else feedback=(iswall(a)?'Le mur lui ajoute '+e.opp+' pas. ':'')+'Le rouge avance en '+nameOf(s.p[1])+'. Il te reste '+distance(s,0)+' pas, contre '+distance(s,1)+' pour lui.';
- if(done)chime(2);else moveSound(a,prev,0);render(prev);return
+ checkpoint();if(done)chime(2);else moveSound(a,prev,0);render(prev);return
  }
  const h={s,a};historyTurns.push(h);s=t;resetInput();moveSound(a,h.s,0);
  if(win(s.p[0],0))return finish(true,h.s);
- wait=true;render(h.s);
+ queueReply(h,true)
+}
+function queueReply(h,animate=false){
+ const t=s;
+ wait=true;saveMatch();render(animate?h.s:undefined);
  botTimer=setTimeout(()=>{
  const b=choose(s,1,data.level);h.b=b;s=play(s,b,1);wait=false;
  if(win(s.p[1],1))return finish(false,t);
@@ -317,14 +344,14 @@ function stats(){
  button('archive0','Historique des duels','chart','secondary')+
  '<h3>À retravailler</h3>'+(trouble.length?trouble.slice(0,3).map(([i,j,n])=>button('study'+i+'-'+j,courses[i][0]+'<small>'+(j?'Ex. '+pad(j):'Cours')+' · '+n+' erreur'+(n>1?'s':'')+'</small>','puzzle','item')).join(''):'<p>Les positions où tu fais une erreur restent ici jusqu’à une réussite sans aide.</p>')+
  button('journal','Exporter mon historique (.md)','book','textBtn')+
- '<p class="note">'+(persistent?'Progression enregistrée sur ce navigateur.':'Stockage indisponible. Progression limitée à cette session.')+'</p>')
+ '<p class="note">'+(persistent?'Sauvegarde automatique sur ce navigateur. La partie reprend au dernier coup.':'Stockage indisponible. Progression limitée à cette session.')+'</p>')
 }
 function archive(j){
  const items=data.records.slice(j,j+4).map((r,i)=>button('replay'+(i+j),'<b class="'+(r.won?'victory':'defeat')+'">'+(r.won?'Victoire':'Défaite')+'</b> '+bots[r.level]+' <small>'+r.date+' · '+r.turns.length+' tours</small>','chart','item')).join('');
  dialog('Mes duels',items?'<p>Touche une partie pour revoir tes coups.</p>'+items+'<div class="actions">'+(j?button('archive'+(j-4),'Plus récents','','secondary'):'')+(j+4<data.records.length?button('archive'+(j+4),'Plus anciens','','secondary'):'')+'</div>':'<p>Termine un duel pour analyser tes coups.</p>'+button('nav2','Jouer un duel','game','primary'))
 }
 function settings(){
- dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations des pions',data.motion!==false)+toggle('assist','Indices en duel',data.assist))
+ dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations et décors',data.motion!==false)+toggle('assist','Indices en duel',data.assist))
 }
 function palette(){
  dialog('Thèmes',themes.map(([tag,title,caption],i)=>button('look'+i,modelHTML(i,0,true)+'<div>'+title+'<small>'+caption+'</small></div>'+(i===data.theme?icon('check'):''),'','item theme '+tag+(i===data.theme?' current':''))).join('')+button('close','Jouer','play','primary'))
@@ -384,7 +411,7 @@ function act(a){
  case 'course':return lesson(id);
  case 'variant':return lesson(id,firstOpen(id));
  case 'next':return !v?id===courses.length-1?catalog(true):lesson(id+1):v<sets?lesson(id,v+1):id===courses.length-1?stats():lesson(id+1,1);
- case 'p':case 'h':case 'v':guideOpen=false;resetInput();ori=a;return render();
+ case 'h':case 'v':{const cancel=ori===a&&!wallOnly();guideOpen=false;resetInput();ori=cancel?'p':a;return render()}
  case 'peek':return miloTip();
  case 'hint':return softClue();
  case 'reveal':return reveal();
@@ -403,7 +430,7 @@ function act(a){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-a]');if(el)act(el.dataset.a);else if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&(hint||guideOpen||bad)&&!done&&document.body.classList.contains('playing')){guideOpen=false;resetInput();render()}});
-themeOn();lesson(data.current)
+themeOn();restoreSession()
 
 let exampleChoice=0;
 function demo(second=0){

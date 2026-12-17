@@ -3,7 +3,11 @@
 // below its centre, so give it a little extra clearance.
 function fingerLift(rect,orientation){
  const cell=rect.height/9;
- return Math.min(orientation==='v'?72:54,Math.max(32,cell*(orientation==='v'?1.55:1.04)))
+ const lift=Math.round(Math.min(orientation==='v'?108:88,Math.max(orientation==='v'?79:64,cell*(orientation==='v'?2.23:1.82))));
+ // Keep the eighth intersection reachable above the iOS home indicator.
+ const viewport=window.visualViewport?.height||window.innerHeight;
+ if(!viewport)return lift;
+ return Math.min(lift,Math.max(0,Math.floor(viewport-rect.top-cell*8-22)))
 }
 function aimedWall(rect,x,y,orientation,touch){
  const lift=touch?fingerLift(rect,orientation):0;
@@ -31,7 +35,7 @@ function drawSight(grid,w,touch){
  el.setAttribute('aria-hidden','true');
  el.style.setProperty('--cx',fileOf(i)+1);el.style.setProperty('--cy',row(i)+1);
  const location=nameOf(i)+' · '+nameOf(i+(h?1:9));
- el.innerHTML='<i class="beam"></i><i class="targetRing"></i><div class="scope"><i></i>'+(valid?location:'Interdit')+'</div>';
+ el.innerHTML='<i class="beam">'+(data.theme===6?hedge('h'+w.slice(1)):'')+'</i><i class="targetRing"></i><div class="scope"><i></i>'+(valid?location:'Interdit')+'</div>';
  grid.appendChild(el)
 }
 function aimAt(e){
@@ -50,6 +54,11 @@ function aimAt(e){
  }
  drawSight(grid,target,d.touch);
  d.target=target;d.lastX=e.clientX;d.lastY=e.clientY
+}
+function cancelAim(){
+ const restore=drag?.active&&ori!=='p'&&!wallOnly();
+ abortDrag();
+ if(restore){ori='p';render()}
 }
 function abortDrag(){
  const d=drag;drag=null;
@@ -97,11 +106,11 @@ document.addEventListener('pointerup',e=>{
   const stable=last===released||Math.hypot(e.clientX-drag.lastX,e.clientY-drag.lastY)<8;
   w=released&&stable?last:null
  }
- abortDrag();
+ if(!w||!place(s,w,0))cancelAim();else abortDrag();
  blockTap={x:e.clientX,y:e.clientY,until:performance.now()+400};
  if(!w)return;
  if(!place(s,w,0))return toast(fits(s,w)?'Garde un passage pour chaque pion.':'Un mur occupe déjà cet emplacement.');
- ori=w[0];submit(w)
+ submit(w)
 });
 document.addEventListener('click',e=>{
  if(!blockTap||!e.detail)return;
@@ -109,10 +118,10 @@ document.addEventListener('click',e=>{
  if(performance.now()<b.until&&Math.hypot(b.x-e.clientX,b.y-e.clientY)<16){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 document.addEventListener('pointerdown',()=>{blockTap=null},true);
-for(const event of ['pointercancel','lostpointercapture'])document.addEventListener(event,e=>{if(drag?.pointer===e.pointerId)abortDrag()});
-window.addEventListener('blur',abortDrag);
-document.addEventListener('visibilitychange',abortDrag);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){abortDrag();e.stopImmediatePropagation()}},true);
+for(const event of ['pointercancel','lostpointercapture'])document.addEventListener(event,e=>{if(drag?.pointer===e.pointerId)cancelAim()});
+window.addEventListener('blur',cancelAim);
+document.addEventListener('visibilitychange',cancelAim);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){cancelAim();e.stopImmediatePropagation()}},true);
 document.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
 
 document.addEventListener('pointerout',e=>{if(!drag&&!e.relatedTarget)clearSight()});

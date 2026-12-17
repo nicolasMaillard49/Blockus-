@@ -19,6 +19,7 @@ function animateTurn(before,after,won=false){
   if(!bar)continue;
   const scale=w[0]==='v'?'scaleY':'scaleX';
   bar.animate([{transform:scale+'(.15)',filter:'brightness(1.7)'},{transform:scale+'(1.04)',offset:.73},{transform:scale+'(1)',filter:'brightness(1)'}],{duration:270,easing:'ease-out'});
+  bar.querySelectorAll('.sprig').forEach((el,i)=>el.animate([{transform:'scale(.42)'},{transform:'scale(1.22)',offset:.62},{transform:'scale(1)'}],{delay:75+i*22,duration:280,fill:'backwards'}));
   end=250
  }
  for(let k=0;k<2;k++){

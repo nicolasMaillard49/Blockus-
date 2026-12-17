@@ -1,16 +1,17 @@
 'use strict';
 const themes=[
- ['neo','Néon','Circuit lumineux','48ffca','ff466f','b878ff'],
+ ['neo','Néon','Circuit lumineux','09fbdc','ff296d','b878ff'],
  ['keep','Citadelle','Pierre et cuivre','69e1ab','ff6446','ffa446'],
  ['orbit','Orbite','Station en apesanteur','4effd5','ff5463','6dbeff'],
  ['club','Club privé','Noyer et laiton','22ce90','dc3652','f7c971'],
  ['glass','Verre','Cristal givré','4cf6cf','ff7699','cca9ff'],
- ['estate','Old Money','Ivoire, émeraude et or','078359','bd253d','bc924a']
+ ['estate','Old Money','Ivoire, émeraude et or','078359','bd253d','bc924a'],
+ ['forest','Nature','Clairière et haies fleuries','25dda3','ff4845','9bc747']
 ];
 const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));
 function themeOn(){
  document.documentElement.dataset.look=themes[data.theme][0];
- document.querySelector('meta[name=theme-color]').content=['#080c1a','#191713','#060c1b','#081b17','#1a3150','#f4eedd'][data.theme]
+ document.querySelector('meta[name=theme-color]').content=['#080c1a','#191713','#060c1b','#081b17','#1a3150','#f4eedd','#082826'][data.theme]
 }
 // Orthographic software renderer. The same geometry runs without a GPU context on iOS.
 const models=new Map(),restFrames=new Map();
@@ -35,21 +36,65 @@ function makeMesh(style){
  function ball(r,y,m){lathe(Array.from({length:25},(_,j)=>[r*Math.sin(j*pi/24),y-r*Math.cos(j*pi/24)]),m,36)}
  function rim(r,y,m=1,t=.035){lathe([[r-.025,y],[r,y+.012],[r,y+t],[r-.025,y+t+.016],[0,y+t+.016]],m)}
  const body=[[.29,.03],[.36,.06],[.37,.11],[.35,.15],[.29,.19],[.24,.24],[.19,.3],[.14,.42],[.136,.5],[.18,.55],[.23,.56],[.23,.61],[.16,.65],[0,.66]];
+ // Local coordinates face the player at the resting angle. Pitch tilts towards the camera.
+ function oval(x,y,z,rx,ry,rz,m,pitch=0,steps=14){
+  const co=Math.cos(.35),si=Math.sin(.35),c=Math.cos(pitch),t=Math.sin(pitch);
+  const orient=(x,y,z)=>[x*co-z*si,y,x*si+z*co];
+  function vertex(i,j){
+   const h=i*pi/(steps/2),a=j*TAU/steps;
+   const u=Math.cos(a)*Math.sin(h),v=Math.cos(h),w=Math.sin(a)*Math.sin(h);
+   const length=Math.hypot(u/rx,v/ry,w/rz);
+   return [...orient(x+u*rx,y+v*ry*c+w*rz*t,z+w*rz*c-v*ry*t),
+    ...orient(u/rx/length,(v/ry*c+w/rz*t)/length,(w/rz*c-v/ry*t)/length)]
+  }
+  for(let i=0;i<steps/2;i++)for(let j=0;j<steps;j++){
+   const a=vertex(i,j),b=vertex(i,j+1),d=vertex(i+1,j),e=vertex(i+1,j+1);
+   if(i)faces.push([a,b,d,m]);if(i+1<steps/2)faces.push([b,e,d,m])
+  }
+ }
  if(style===0){
-  lathe([[0,0],[.32,.01],[.4,.065],[.4,.15],[.33,.2],[0,.2]],3,12);rim(.405,.085,2);
-  lathe([[.29,.18],[.24,.26],[.18,.28],[0,.29]],0,12);
-  lathe([[0,.19],[.335,.63],[.28,.79],[.13,.97],[0,1.04]],0,6);
-  lathe([[.333,.61],[.344,.635],[.337,.66]],2,6)
+  // Micro-drone with a ceramic shell, smoked visor and lit optical sensors.
+  lathe([[0,0],[.28,0],[.35,.04],[.375,.1],[.34,.18],[.23,.225],[0,.225]],3);
+  rim(.374,.076,2,.041);
+  oval(0,.27,0,.248,.17,.22,0);
+  oval(0,.604,0,.436,.392,.408,0,0,28);
+  for(const k of [-1,1]){
+   oval(k*.41,.59,0,.08,.146,.138,3);
+   oval(k*.455,.6,0,.044,.096,.107,2);
+  }
+  oval(0,.695,.242,.356,.239,.21,3,.43,26);
+  for(const k of [-1,1])oval(k*.14,.774,.409,.051,.092,.044,2,.43);
+  oval(0,.985,-.055,.024,.094,.024,3);
+  oval(0,1.08,-.055,.07,.07,.07,2)
  }else if(style===1){
-  lathe([[.36,0],[.405,.05],[.405,.16],[.35,.2],[.29,.24],[.23,.66],[.335,.76],[.335,.85],[0,.85]],0,16);
-  rim(.4,.1);rim(.305,.69);rim(.35,.8);lathe([[0,.86],[.215,.86]],3);
-  for(let j=0;j<7;j++)lathe([[.32,.84],[.32,1.005],[.30,1.03],[.21,1.03],[.21,.84]],0,4,j*TAU/7,TAU*.092)
+  lathe([[.36,0],[.41,.05],[.41,.16],[.35,.2],[.29,.24],[.24,.66],[.36,.76],[.36,.85],[0,.85]],0,18);
+  rim(.4,.1);rim(.31,.69);rim(.37,.8);lathe([[0,.86],[.215,.86]],3);
+  for(let j=0;j<7;j++)lathe([[.36,.84],[.36,1.025],[.33,1.05],[.21,1.05],[.21,.84]],0,4,j*TAU/7,TAU*.092);
+  oval(0,.424,.255,.144,.208,.052,1);oval(0,.424,.274,.087,.15,.049,3);
+  oval(0,.408,.317,.055,.092,.03,2)
  }else if(style===2){
-  lathe([[.12,.025],[.28,.1],[.33,.21],[.26,.32],[.125,.39],[0,.4]],3,12);
-  rim(.34,.17,2);ball(.322,.635,0);
-  lathe([[.24,.42],[.34,.5],[.35,.62],[.31,.69],[0,.69]],3,24);rim(.352,.55,2,.05);
-  lathe([[.35,.645],[.45,.7],[.415,.73],[.31,.71]],1,10);
-  ball(.073,1.012,2);
+  // A small ringed planet above a magnetic stand.
+  lathe([[0,0],[.28,.018],[.34,.074],[.29,.16],[.14,.21],[0,.21]],3);
+  rim(.33,.077,1);rim(.22,.18,2);
+  ball(.367,.65,0);
+  lathe([[.38,.644],[.486,.644],[.514,.66],[.514,.69],[.38,.69]],1);
+  lathe([[.514,.665],[.54,.675],[.54,.696],[.516,.698]],2);
+  oval(-.344,.936,-.084,.092,.092,.092,1);
+  oval(.312,1.007,.115,.06,.06,.06,2)
+ }else if(style===6){
+  // Forest companions, ivory stems with a wide, spotted mushroom cap.
+  oval(0,.078,0,.35,.088,.31,6);
+  for(const k of [-1,1])oval(.145*k,.127,.123,.114,.098,.155,1);
+  oval(0,.365,0,.255,.312,.254,5,0,24);
+  for(const k of [-1,1])oval(.097*k,.374,.238,.033,.062,.025,7,.2);
+  lathe([[0,.552],[.27,.568],[.398,.62],[.449,.682],[0,.688]],5);
+  lathe([[.37,.618],[.43,.638],[.457,.682],[.445,.781],[.395,.888],[.31,.98],[.205,1.037],[.12,1.061],[0,1.07]],0);
+  for(let n=0;n<7;n++){
+   const a=n*TAU/7;
+   oval(.371*Math.sin(a),.868,.371*Math.cos(a),.074,.074,.074,5,0,10)
+  }
+  oval(-.092,1.045,.074,.109,.041,.096,5);
+  oval(.158,1.021,-.08,.063,.042,.076,5)
  }else if(style===5){
   // Turned enamel pawn with a stepped foot and a gold finial.
   lathe([[0,0],[.34,0],[.39,.06],[.39,.12],[.36,.16],[.27,.20],[.24,.23],[.25,.27],[.18,.34],[.13,.46],[.115,.55],[.17,.60],[.22,.63],[0,.65]]);
@@ -58,9 +103,14 @@ function makeMesh(style){
   rim(.146,.96,1,.014);ball(.077,1.034,1)
  }else{
   const m=style===4?4:0;
-  lathe(body,m);rim(.37,.07,1);rim(.23,.55,1);ball(.29,.83,m);
-  if(style===3)rim(.265,.2,1,.014);
-  else rim(.315,.18,2,.018)
+  lathe(body,m);rim(.37,.07,1);rim(.23,.55,1);
+  if(style===3){
+   rim(.265,.2,1,.014);ball(.293,.822,m);
+   rim(.30,.805,1,.023);ball(.068,1.109,1)
+  }else{
+   lathe([[0,.55],[.16,.60],[.277,.68],[.305,.776],[.281,.885],[.193,.985],[.074,1.064],[0,1.166]],4,28);
+   oval(-.108,.87,.179,.04,.11,.033,2,.38);rim(.315,.18,2,.018)
+  }
  }
  models.set(style,faces);return faces
 }
@@ -69,8 +119,8 @@ function paintModel(canvas,style,side,spin=.35,lift=0){
  const key=[style,side,size].join('.');
  if(spin===.35&&restFrames.has(key)){context.putImageData(restFrames.get(key),0,0);return}
  const frame=context.createImageData(size,size),buf=frame.data,depth=new Float32Array(size*size).fill(-10);
- const color=rgb(themes[style][side+3]),metal=rgb(['a9c5e0','edb677','cddffb','ffd776','e3fcff','f1c562'][style]);
- const colors=[color,metal,color,[36,43,66],color],scale=size*.74;
+ const color=rgb(themes[style][side+3]),metal=rgb(['a9c5e0','edb677','cddffb','ffd776','e3fcff','f1c562','efba61'][style]);
+ const colors=[color,metal,color,[12,19,40],color,[255,224,165],[86,152,43],[12,7,5]],scale=size*.74;
  const az=Math.cos(spin),bz=Math.sin(spin),el=.45+lift*.18,c=Math.cos(el),t=Math.sin(el);
  function project([x,y,z,nx,ny,nz]){
   const X=x*az+z*bz,Z=z*az-x*bz,NX=nx*az+nz*bz,NZ=nz*az-nx*bz;
@@ -97,9 +147,12 @@ function paintModel(canvas,style,side,spin=.35,lift=0){
    const rim=Math.max(0,.84*nx+.35*ny-.4*nz);
    const glint=Math.pow(Math.max(0,.68*nx+.33*ny+.65*nz),18);
    const lit=m===2?1.35:m===4?.37+.42*diff+edge: .35+.75*diff+.27*rim+.27*edge;
-   let highlight=spec*185+glint*98+edge*36+rim*24;
+   let highlight=spec*176+glint*84+edge*44+rim*17;
+   if(m===0&&style===0)highlight+=20*diff+edge*55;
+   if(m===3||m===7)highlight=spec*70+glint*36+edge*21;
+   if(m===5||m===6)highlight*=.33;
    if(m===1)highlight+=25*Math.sin(ny*14+nx*4+spin)+35;
-   if(m===2)highlight+=54;
+   if(m===2)highlight=65+spec*190+edge*62;
    if(m===4)highlight+=85*edge+56*Math.pow(Math.sin(ny*4+1),8);
    const i=pix*4;for(let j=0;j<3;j++)buf[i+j]=base[j]*lit+highlight;
    buf[i+3]=m===4?Math.min(255,150+edge*118+highlight):255
@@ -121,7 +174,7 @@ function rotatePiece(el,wait,duration,leap){
   if(!el.isConnected)return;
   const f=(now-start)/duration;
   if(f>=1){paintModel(el,style,side);return}
-  if(f>0&&now-last>32){last=now;const arc=Math.sin(Math.PI*f);paintModel(el,style,side,.35+arc*(leap?1.6:.55),arc*(leap?.8:.25))}
+  if(f>0&&now-last>32){last=now;const arc=Math.sin(Math.PI*f);paintModel(el,style,side,.35+arc*(leap?.92:.42),arc*(leap?.8:.25))}
   requestAnimationFrame(spin)
  }
  requestAnimationFrame(spin)
@@ -150,7 +203,7 @@ function note(freq,time,length,amp,type='sine',end=freq,pan=0){
 }
 function chime(good=1,event='',side=0){
  unlock();if(!data.sound||!ctx||!bus)return;
- const i=data.theme,root=[330,294,247,262,392,220][i],at=ctx.currentTime+.006;
+ const i=data.theme,root=[330,294,247,262,392,220,440][i],at=ctx.currentTime+.006;
  const b=side?.85:1,pan=side?.24:-.2;
  const tune=good===2?[0,4,7,12,16]:good===0?[2,-3]:event==='leap'?[0,7,12]:event==='wall'?[0,-5]:event==='test'?[0,7,12]:[0];
  tune.forEach((v,j)=>{
@@ -159,6 +212,13 @@ function chime(good=1,event='',side=0){
  if(i===1){note(f*.64,time,.19,a,'triangle',f*.44,pan);note(f*2.7,time,.35,.035);note(f*4.09,time,.17,.025)}
  if(i===2){note(f*1.65,time,.37,.11,'sine',f*.64,pan);note(f*.5,time,.4,a)}
  if(i===3){note(f,time,.56,a,'sine',f,pan);note(f*2.005,time,.29,.05);note(f*3.01,time,.19,.018)}
+ if(i===6){
+  note(f,time,.36,a,'sine',f*.994,pan);note(f*3,time,.11,.031,'triangle',f*2.7,pan);
+  if(!j&&good&&(event==='wall'||event==='test'||good===2)){
+   note(1150,time+.077,.14,.037,'sine',1780,pan);
+   note(1550,time+.195,.19,.026,'sine',1240,pan)
+  }
+ }
  if(i===5){
   note(f,time,.73,a*.82,'sine',f,pan);
   note(f*2.002,time,.32,a*.41,'sine',f*2,pan);

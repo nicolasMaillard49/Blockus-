@@ -1,0 +1,85 @@
+/* Each skyline ends at the board edge. Keep decorative motion out of play. */
+.scenery{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;--spark:#41f9ff;--fade:.77;--horizon:18vh}
+.vista{position:absolute;width:100%;height:min(45vw,max(125px,var(--horizon)));bottom:calc(100% - var(--horizon));opacity:var(--fade);mask-image:linear-gradient(transparent,#0008 33%,#000 82%);-webkit-mask-image:linear-gradient(transparent,#0008 33%,#000 82%)}
+.motes,.halo{position:absolute;inset:0}
+.motes i{position:absolute;width:3px;height:3px;border-radius:100%;background:var(--spark);box-shadow:0 0 7px 1px var(--spark);animation:floatUp 8s linear infinite;opacity:.65}
+.halo{inset:auto;left:var(--board-left);top:var(--board-top);width:var(--board-width);height:var(--board-height);border-radius:5%;box-shadow:0 0 28px -8px var(--spark);animation:breathe 5s ease-in-out infinite alternate}
+.flicker{animation:flicker 5s linear infinite alternate}
+.transit{animation:transit 7s linear infinite}
+.drift{animation:drift 9s ease-in-out infinite alternate}
+.meteor{animation:meteor 6s ease-out infinite}
+.sway{transform-origin:bottom left;transform-box:fill-box;animation:sway 5s ease-in-out infinite alternate}
+@keyframes transit{from{transform:translateX(-20%)}to{transform:translateX(110%)}}
+@keyframes floatUp{0%{opacity:0;transform:translate(0,12vh)}25%{opacity:.85}50%{transform:translate(30px,-4vh)}100%{opacity:0;transform:translate(-5px,-26vh)}}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+@keyframes drift{from{transform:translate(3px,12px)}to{transform:translate(-8px,-14px)}}
+@keyframes meteor{0%{opacity:0;transform:translate(50%,-22%)}12%{opacity:.9}30%,100%{opacity:0;transform:translate(-39%,75%)}}
+@keyframes breathe{from{opacity:.13}to{opacity:.52}}
+@keyframes flicker{0%,53%{opacity:.25}65%,100%{opacity:.88}}
+[data-look=neo] .sky{background:radial-gradient(ellipse at 63% 18%,#66298380,transparent 37%),radial-gradient(ellipse at 12% 65%,#0f4e6382,transparent 58%),#080c1a}
+[data-look=neo] .motes i{height:12px;width:1px}
+[data-look=neo] .motes i:nth-child(odd){--spark:#fa49ff}
+[data-look=neo] .focus .pawn{filter:drop-shadow(0 .55cqw .38cqw #0009) drop-shadow(0 0 1.15cqw var(--shine))}
+[data-look=keep] .scenery{--spark:#ff8933}
+[data-look=keep] .motes i{border-radius:0;height:5px}
+[data-look=orbit] .scenery{--spark:#85c1ff;--fade:.98}
+[data-look=club] .scenery{--spark:#edca84;--fade:.54}
+[data-look=club] .motes i,[data-look=estate] .motes i{width:9px;height:9px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation-name:flicker}
+[data-look=glass] .scenery{--spark:#fff;--fade:.93}
+[data-look=glass] .motes i{background:radial-gradient(circle at 28% 22%,white,transparent 25%,#ced3ff44 76%);width:26px;height:26px;border:1px solid #fff9;box-shadow:inset -3px -4px 6px #f7a5ff91}
+[data-look=estate] .scenery{--spark:#aa8040;--fade:.45}
+[data-look=estate] .halo,[data-look=club] .halo{box-shadow:0 0 16px -6px var(--spark)}
+@media(min-aspect-ratio:11/10){
+ .scenery .vista{height:72vh;bottom:0;opacity:.38;mask-image:linear-gradient(transparent,#000 76%);-webkit-mask-image:linear-gradient(transparent,#000 76%)}
+}
+.still .scenery *{animation:none}
+.still .motes,.still .halo,.still .transit,.still .meteor{display:none}
+@media(prefers-reduced-motion:reduce){.scenery *{animation:none!important}}
+/* Woodland */
+.dialogBody .theme.forest{background:linear-gradient(120deg,#296647,#0c332d)}
+[data-look=forest]{
+ --surface:#143a33;--control:#b6ed9812;--frame:repeating-linear-gradient(86deg,#4d210f44 0 1px,transparent 2px 6px),linear-gradient(145deg,#a77543,#643d27 52%,#916139);
+ --groove:#10251c;--tile:linear-gradient(150deg,#45684c,#264b39);--rim:#668151;--wall:#a2d949;--glint:#e4ff8a;--tint:#33803e;--stone:1.55cqw;--muted:#c0d5c6
+}
+[data-look=forest] .sky{background:radial-gradient(ellipse at 55% 11%,#38786a,transparent 44%),radial-gradient(ellipse at 18% 63%,#164434,transparent 49%),#051f1e}
+[data-look=forest] .sky:after{display:none}
+[data-look=forest] .scenery{--spark:#e5ff66;--fade:.95}
+[data-look=forest] .focus .board{border:1px solid #a48a4a;box-shadow:inset 0 0 0 .4cqw #865735,inset 0 0 0 .55cqw #dbad64,0 1cqw #442b18,0 1.2cqw #785837,0 2cqw 5cqw #020e0780}
+[data-look=forest] :is(.file,.rank){color:#ffe7b0}
+[data-look=forest] .focus .cell:nth-child(odd):not(.topline,.bottomline,.legal,.light,.ghost){background:linear-gradient(140deg,#4b7452,#2a5241)}
+[data-look=forest] .focus .cell:not(.topline,.bottomline,.legal,.light,.ghost){box-shadow:inset 0 .25cqw .2cqw #c8ff8626,0 .36cqw .08cqw #1d3926;border-color:#75925a55}
+[data-look=forest] .focus .topline{background:linear-gradient(145deg,#26805a,#0e4d44)}
+[data-look=forest] .focus .bottomline{background:linear-gradient(145deg,#903c3f,#511e31)}
+[data-look=forest] .focus .bar{--th:3.1%;background:none;box-shadow:none;filter:drop-shadow(0 .36cqw .23cqw #02150699)}
+[data-look=forest] .focus .bar:is(.played,.recent){outline:1px solid #ffdc80}
+.hedge{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sprig{transform-box:fill-box;transform-origin:center}
+[data-look=forest] .focus .beam{height:14%;outline:2px solid currentColor}
+[data-look=forest] .blocked .hedge{filter:sepia(1) saturate(6) hue-rotate(308deg)}
+[data-look=forest] :is(.focus .playtools button,.focus .tool,.focus .selector button:not(.chosen),.titleButton span){color:#cde2c2}
+[data-look=forest] .focus .selector .chosen{background:#315c3f;color:#e2ffa8}
+[data-look=forest] .focus .pawn{filter:drop-shadow(0 .55cqw .45cqw #001607b8)}
+[data-look=forest] .focus .player{text-shadow:0 1px 5px #06120a}
+[data-look=forest] .motes i{width:4px;height:4px;box-shadow:0 0 6px 2px #dbff4e,0 0 15px 4px #dfff5961}
+.foreground{position:absolute;width:100%;height:min(32vw,17vh);bottom:0;opacity:.47;mask-image:linear-gradient(transparent,#000);-webkit-mask-image:linear-gradient(transparent,#000)}
+[data-look=forest] .foreground{opacity:.83;mask-image:none;-webkit-mask-image:none}
+[data-look=forest] .focus .playtools button{text-shadow:0 1px 5px #06120a,0 1px 2px black}
+[data-look=forest] .focus .bar{--th:3.38%}
+[data-look=forest] .focus .beam{height:15.2%}
+[data-look=neo] .focus .titleButton,[data-look=keep] .focus .titleButton,[data-look=forest] .focus .titleButton,[data-look=orbit] .focus .titleButton,.focus .player{text-shadow:0 1px 5px #060e18,0 1px 3px #010811}
+[data-look=estate] .focus .player{text-shadow:none}
+[data-look=neo] .foreground{opacity:.32}
+.lanes{animation:lanes 2.4s linear infinite}
+.butterfly{animation:flight 15s ease-in-out infinite}
+@keyframes lanes{to{transform:translateY(18px)}}
+@keyframes flight{
+ 0%,100%{transform:translate(31px,32px) rotate(23deg) scale(.8)}
+ 16%{transform:translate(96px,18px) rotate(-14deg) scale(.4,.72)}
+ 38%{transform:translate(208px,65px) rotate(18deg) scale(.6)}
+ 53%{transform:translate(418px,42px) rotate(-26deg) scale(.4,.8)}
+ 66%{transform:translate(462px,18px) rotate(37deg) scale(.75)}
+ 85%{transform:translate(232px,79px) rotate(21deg) scale(.35,.68)}
+}
+.still .butterfly{transform:translate(36px,39px) scale(.8)}
+@media(min-aspect-ratio:11/10){.scenery .foreground{opacity:.22;height:18vh}}
+@media(max-height:700px){[data-look=forest] .foreground{opacity:.4;height:11vh}}
