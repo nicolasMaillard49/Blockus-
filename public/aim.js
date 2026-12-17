@@ -1,5 +1,14 @@
 'use strict';
-// Board intersections are the centres of walls, without a finger offset.
+// Shift touch input before snapping. A vertical wall extends a whole tile
+// below its centre, so give it a little extra clearance.
+function fingerLift(rect,orientation){
+ const cell=rect.height/9;
+ return Math.min(orientation==='v'?72:54,Math.max(32,cell*(orientation==='v'?1.55:1.04)))
+}
+function aimedWall(rect,x,y,orientation,touch){
+ const lift=touch?fingerLift(rect,orientation):0;
+ return locateWall(rect,x,y-lift,orientation)
+}
 let drag=null;
 function locateWall(rect,x,y,orientation){
  const cx=(x-rect.left)*9/rect.width,cy=(y-rect.top)*9/rect.height;
@@ -18,7 +27,7 @@ function drawSight(grid,w,touch){
  if(!w)return;
  const i=index(w.slice(1)),h=w[0]==='h',valid=!!place(s,w,0);
  const el=document.createElement('div');el.dataset.w=w;
- el.className='sight '+(h?'across':'along')+(valid?'':' blocked')+(touch?' finger':'')+(row(i)<2?' low':'');
+ el.className='sight '+(h?'across':'along')+(valid?'':' blocked')+(touch?' finger':'')+(row(i)<2?' low':'')+(fileOf(i)>3?' rightHalf':'');
  el.setAttribute('aria-hidden','true');
  el.style.setProperty('--cx',fileOf(i)+1);el.style.setProperty('--cy',row(i)+1);
  const location=nameOf(i)+' · '+nameOf(i+(h?1:9));
@@ -28,7 +37,8 @@ function drawSight(grid,w,touch){
 function aimAt(e){
  const d=drag,grid=d.grid;
  if(!grid.isConnected)return abortDrag();
- const target=locateWall(grid.getBoundingClientRect(),e.clientX,e.clientY,d.orientation);
+ const rect=grid.getBoundingClientRect();
+ const target=aimedWall(rect,e.clientX,e.clientY,d.orientation,d.touch);
  grid.classList.add('aiming');
  if(target){d.carry?.remove();d.carry=null}
  else{
@@ -36,10 +46,10 @@ function aimAt(e){
    d.carry=document.createElement('div');
    d.carry.className='carry '+d.orientation;document.body.appendChild(d.carry)
   }
-  d.carry.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'
+  d.carry.style.transform='translate3d('+e.clientX+'px,'+(e.clientY-(d.touch?fingerLift(rect,d.orientation):0))+'px,0)'
  }
- drawSight(grid,target,e.pointerType!=='mouse');
- d.target=target
+ drawSight(grid,target,d.touch);
+ d.target=target;d.lastX=e.clientX;d.lastY=e.clientY
 }
 function abortDrag(){
  const d=drag;drag=null;
@@ -55,7 +65,7 @@ document.addEventListener('pointerdown',e=>{
  const tool=e.target.closest('.focus .orientation');
  if(!tool&&(!grid.contains(e.target)||ori==='p'))return;
  const source=tool||grid;
- drag={grid,source,pointer:e.pointerId,x:e.clientX,y:e.clientY,orientation:tool?tool.dataset.a:ori,active:!tool};
+ drag={grid,source,touch:e.pointerType==='touch',pointer:e.pointerId,x:e.clientX,y:e.clientY,orientation:tool?tool.dataset.a:ori,active:!tool};
  source.setPointerCapture(e.pointerId);
  if(!tool){e.preventDefault();document.body.classList.add('dragging');aimAt(e)}
 });
@@ -78,8 +88,16 @@ let blockTap=null;
 document.addEventListener('pointerup',e=>{
  if(!drag||drag.pointer!==e.pointerId)return;
  if(!drag.active&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){abortDrag();return}
- e.preventDefault();aimAt(e);
- const w=drag?.target;abortDrag();
+ e.preventDefault();
+ // A small release wobble must not move the preview to the next intersection.
+ const last=drag.target;
+ const released=aimedWall(drag.grid.getBoundingClientRect(),e.clientX,e.clientY,drag.orientation,drag.touch);
+ let w=released;
+ if(drag.touch){
+  const stable=last===released||Math.hypot(e.clientX-drag.lastX,e.clientY-drag.lastY)<8;
+  w=released&&stable?last:null
+ }
+ abortDrag();
  blockTap={x:e.clientX,y:e.clientY,until:performance.now()+400};
  if(!w)return;
  if(!place(s,w,0))return toast(fits(s,w)?'Garde un passage pour chaque pion.':'Un mur occupe déjà cet emplacement.');

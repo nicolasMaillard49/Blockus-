@@ -4,18 +4,18 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const noop=()=>{},elements=new Map(),events={};
 function element(q){
  if(!elements.has(q))elements.set(q,{
-  classList:{toggle:noop,remove:noop},style:{setProperty:noop},dataset:{},addEventListener:noop,
+  classList:{toggle:noop,remove:noop,add:noop},style:{setProperty:noop},dataset:{},addEventListener:noop,
   setAttribute:noop,querySelectorAll:()=>[],clientHeight:667,offsetHeight:320,
   showModal(){this.open=true},close(){this.open=false}
  });
  return elements.get(q)
 }
-const document={body:element('body'),documentElement:element('html'),querySelector:element,querySelectorAll:()=>[],addEventListener:noop};
+const document={body:element('body'),documentElement:element('html'),querySelector:element,querySelectorAll:()=>[],addEventListener(type,fn){(events[type]??=[]).push(fn)}};
 const window={addEventListener:noop,scrollTo:noop,matchMedia:()=>({matches:true})};
 const files=Array.from(fs.readFileSync('public/index.html','utf8').matchAll(/script src="([^?"]+)/g),m=>m[1]);
 let storage=JSON.stringify({done:{'1-1':true},current:1,coords:false,records:[],sound:false,match:{level:1,turns:[[67,13]]}});
 const localStorage={getItem:k=>k==='sillage2'?storage:null,setItem(k,v){assert.equal(k,'sillage2');storage=v}};
-const context=vm.createContext({window,document,localStorage,assert,console,setTimeout(fn){events.fn=fn},clearTimeout:noop,events});
+const context=vm.createContext({performance,window,document,localStorage,assert,console,setTimeout(fn){events.fn=fn},clearTimeout:noop,events});
 for(const f of files)vm.runInContext(fs.readFileSync('public/'+f,'utf8'),context,{filename:f});
 vm.runInContext(`
 assert.equal(data.current,1);
@@ -57,7 +57,7 @@ lesson(2,7);submit(solutions(s,id)[0]);stats();assert(!modal.innerHTML.includes(
 const box={left:0,top:0,width:360,height:360};
 for(const w of allWalls){const j=index(w.slice(1));assert.equal(locateWall(box,40*(fileOf(j)+1),40*(row(j)+1),w[0]),w)}
 assert.equal(locateWall(box,-1,50,'h'),null);
-console.log('Pass: saved duel, undo, replay, 5 themes, 468 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
+console.log('Pass: saved duel, undo, replay, 6 themes, 468 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
 `,context)
 vm.runInContext(`
 const hashes=new Set();
@@ -73,6 +73,60 @@ for(let i=0;i<themes.length;i++)for(let side=0;side<2;side++){
  paintModel(canvas,i,side,.8,.5);assert.notEqual(hash(),start);
  paintModel(canvas,i,side);assert.equal(hash(),start)
 }
-assert.equal(hashes.size,10);
-console.log('Pass: 10 distinct 3D renders, movement frames and return to rest.');
+assert.equal(hashes.size,2*themes.length);
+console.log('Pass: 12 distinct 3D renders, movement frames and return to rest.');
+`,context)
+vm.runInContext(`
+lesson(4);const startGrid=boardHTML(),initialCount=data.hints[key(4,0)];
+assert(main.innerHTML.includes('Astuce de Milo'));
+act('peek');assert(modal.open);assert.equal(boardHTML(),startGrid);
+assert(modal.innerHTML.includes('L’astuce de Milo'));assert(modal.innerHTML.includes(method()));
+assert(modal.innerHTML.includes('Montrer la solution'));
+act('close');act('peek');assert.equal(data.hints[key(4,0)],initialCount+1);
+act('reveal');assert(solutions(s,id).includes(hint.a));assert(!modal.open);
+act('hide');data.assist=false;startGame();assert(!main.innerHTML.includes('Astuce de Milo'));
+let tries=0;
+for(let size of [235,284,343,389,402,760]){
+ const rect={left:15,top:82,width:size,height:size};
+ for(let w of allWalls){
+  const n=index(w.slice(1)),x=rect.left+size*(fileOf(n)+1)/9,y=rect.top+size*(row(n)+1)/9;
+  const offset=fingerLift(rect,w[0]);
+  assert(offset>0);
+  assert.equal(aimedWall(rect,x,y+offset,w[0],true),w);
+  assert.equal(aimedWall(rect,x,y,w[0],false),w);
+  assert.equal(aimedWall(rect,x,rect.top-1,w[0],true),null);
+  assert.equal(aimedWall(rect,x,rect.top+size+offset+1,w[0],true),null);
+  tries++
+ }
+}
+console.log('Pass: Milo hint, one count on reopening, disabled assistance, '+tries+' touch and mouse targets, off-grid cancellation.');
+`,context)
+vm.runInContext(`
+const testGrid=document.querySelector('.focus .grid');
+testGrid.isConnected=true;
+testGrid.getBoundingClientRect=()=>box;
+testGrid.querySelector=()=>null;
+let preview;
+testGrid.appendChild=el=>{preview=el.dataset.w};
+document.createElement=()=>({dataset:{},setAttribute(){},style:{setProperty(){}},remove(){}});
+document.body.appendChild=()=>{};
+const handle={dataset:{a:'h'},closest(){return this},setPointerCapture(){},hasPointerCapture(){return false}};
+function fire(type,x,y){
+ for(const fn of events[type])fn({pointerType:'touch',pointerId:6,isPrimary:true,button:0,target:handle,clientX:x,clientY:y,preventDefault(){}})
+}
+for(const orientation of ['h','v']){
+ handle.dataset.a=orientation;
+ const dy=fingerLift(box,orientation);
+ for(const y of [40,160,320]){
+  startGame();fire('pointerdown',180,490);fire('pointermove',160,y+dy);
+  const w=locateWall(box,160,y,orientation);assert.equal(preview,w);
+  assert.equal(s.walls.length,0);fire('pointerup',160,y+dy);
+  assert.equal(s.walls.join(),w);assert.equal(drag,null);
+ }
+ startGame();fire('pointerdown',180,490);fire('pointermove',160,160+dy);
+ fire('pointerup',-3,160+dy);assert.equal(s.walls.length,0);
+ fire('pointerdown',180,490);fire('pointermove',160,160+dy);
+ fire('pointercancel',160,160+dy);assert.equal(drag,null);assert.equal(s.walls.length,0);
+}
+console.log('Pass: simulated touch drags, matching release, outside release, pointer cancellation.');
 `,context)

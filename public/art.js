@@ -27,8 +27,10 @@ const icon=(id,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size
 function pawn(c){
  return `<span aria-hidden="true" class="pawn ${c?'red':'green'}"><i></i><b></b><em></em><u></u></span>`
 }
+let miloSeq=0;
 function milo(color='#59ffda'){
- return `<svg class="milo" aria-hidden="true" viewBox="0 0 130 134">
+ const prefix='bot'+(++miloSeq)+'-';
+ const svg=`<svg class="milo" aria-hidden="true" viewBox="0 0 130 134">
  <defs>
  <linearGradient id="shell" x1=".2" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset=".37" stop-color="#eeeefe"/><stop offset=".78" stop-color="#b9bbeb"/><stop offset="1" stop-color="#7477b6"/></linearGradient>
  <linearGradient id="ear" x1=".3" y1="0" x2=".7" y2="1"><stop stop-color="#c5afff"/><stop offset=".35" stop-color="#9571ff"/><stop offset="1" stop-color="#4931ac"/></linearGradient>
@@ -38,17 +40,19 @@ function milo(color='#59ffda'){
  </defs>
  <use href="#shine" x="14" y="31"/><use href="#shine" x="114" y="18"/><use href="#shine" transform="translate(104 25) scale(.5)"/>
  <g transform="rotate(-8 65 65)">
- <ellipse cx="66" cy="101" rx="25" ry="25" fill="url(#shell)"/><ellipse cx="65" cy="98" rx="17" ry="10" fill="#4a4098"/>
+ <g class="chassis"><ellipse cx="66" cy="101" rx="25" ry="25" fill="url(#shell)"/><ellipse cx="65" cy="98" rx="17" ry="10" fill="#4a4098"/>
  <path d="m60 108 7 5 7-5" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>
  <ellipse cx="33" cy="104" rx="9" ry="17" transform="rotate(32 33 104)" fill="url(#shell)"/>
  <ellipse cx="103" cy="94" rx="9" ry="17" transform="rotate(43 103 94)" fill="url(#shell)"/>
- <path d="M67 30V13" stroke="#ad9aff" stroke-width="5"/><circle cx="67" cy="12" r="8" fill="url(#antenna)"/>
+ </g><path d="M67 30V13" stroke="#ad9aff" stroke-width="5"/><circle cx="67" cy="12" r="8" fill="url(#antenna)"/>
  <rect x="9" y="45" width="114" height="34" rx="13" fill="url(#ear)"/>
  <rect x="17" y="24" width="98" height="73" rx="33" fill="url(#shell)"/>
  <path d="M32 40Q40 27 68 29" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
  <rect x="29" y="36" width="79" height="51" rx="23" stroke="#7276a7" stroke-width="2.5" fill="url(#visor)"/>
  <path d="M37 52Q41 41 59 42" stroke="#686f9d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
- <g fill="${color}"><rect x="49" y="51" rx="5" width="10" height="17"/><rect x="82" y="51" rx="5" width="10" height="17"/></g>
+ <g class="eyes" fill="${color}"><rect x="49" y="51" rx="5" width="10" height="17"/><rect x="82" y="51" rx="5" width="10" height="17"/></g>
  <path d="M65 70q6 7 12 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
  </g></svg>`
+ // The coach, his preview and the rivals may be visible together.
+ return svg.replaceAll('id="','id="'+prefix).replaceAll('url(#','url(#'+prefix).replaceAll('href="#','href="#'+prefix)
 }

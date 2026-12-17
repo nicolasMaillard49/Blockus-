@@ -146,3 +146,109 @@ dialog,.focus .caption:not(.error),.focus .selector{background:var(--surface);bo
 [data-look=glass] :is(.player,.titleButton,.tool,.playtools,.file,.rank){text-shadow:0 1px 5px #050921}
 [data-look=glass] :is(.player span,.playtools button,.tool,.file,.rank){color:white}
 [data-look=glass] :is(.board,.caption,.selector,dialog){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+
+/* Milo peeks around the screen edge. The hit area stays outside the grid. */
+.focus .peek{position:fixed;right:0;top:80%;translate:0 -50%;width:58px;height:54px;padding:0;z-index:9;border-radius:22px 0 0 22px;touch-action:manipulation;overflow:visible;-webkit-tap-highlight-color:transparent}
+.focus .peek .chassis{display:none}
+.focus .peek .milo{pointer-events:none;position:absolute;width:69px;height:71px;top:-3px;left:6px;transform:rotate(-23deg);filter:drop-shadow(0 3px 3px #02061b55);transition:transform .28s cubic-bezier(.16,.84,.28,1.3)}
+.peek.alive .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5.7s infinite}
+@keyframes blink{0%,53%,56%,100%{transform:scaleY(1)}54.5%{transform:scaleY(.08)}}
+.focus .peek:active .milo{transform:translateX(-4px) rotate(-17deg)}
+.focus .peek:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+@media(hover:hover){.focus .peek.alive:hover .milo{transform:translateX(-5px) rotate(-16deg)}}
+@media(max-height:720px),(max-width:360px){
+ .focus .peek{width:50px;height:44px}
+ .focus .peek .milo{width:53px;height:55px}
+}
+@media(min-width:950px) and (min-height:630px){
+ .focus .peek{width:74px;height:70px}
+ .focus .peek .milo{width:84px;height:87px}
+}
+.focus .peek:not(.alive) .milo{transition:none}
+body.dragging .peek{visibility:hidden}
+
+/* Invisible keyboard targets. Only the current preview is drawn. */
+.focus .grid .anchor:before,.focus .grid .anchor:hover:before{content:none}
+.focus .anchor{background:transparent}
+.focus .anchor:focus-visible{outline:none}
+.focus .anchor:focus-visible:after{content:'';position:absolute;border-radius:4px;width:195%;height:13%;background:#71ffe0;box-shadow:0 0 0 2px #092729}
+.focus .anchor[data-a^="anchorv"]:focus-visible:after{transform:rotate(90deg)}
+.focus .sight{color:#55ffcf;--shade:#063627}
+.focus .sight.blocked{color:#ff6479;--shade:#611326}
+.focus .sight:before{inset:23% 0;border:none;border-radius:1cqw;background:linear-gradient(transparent,color-mix(in srgb,currentColor 21%,transparent),transparent)}
+.focus .sight.along:before{transform:rotate(90deg)}
+.focus .beam{width:96%;height:9.5%;box-shadow:0 0 0 .32cqw var(--shade),inset 0 .35cqw .15cqw #fff9,inset 0 -.36cqw .25cqw #0004,0 .6cqw .6cqw #0005,0 0 2.4cqw currentColor}
+.focus .targetRing{inset:39%;border:1.6px solid currentColor;box-shadow:0 0 0 .32cqw var(--shade)}
+.focus .targetRing:before,.focus .targetRing:after{content:none}
+.focus .scope{background:var(--shade);border:0;color:white;box-shadow:0 2px 6px #0004;font:700 12px DM;padding:0 9px;border-radius:14px;min-width:0;height:26px}
+.focus .sight .scope{top:auto;bottom:calc(50% + 13cqw)}
+.focus .sight.low .scope{bottom:auto;top:calc(50% - 13px);left:calc(50% + 12cqw)}
+.focus .sight.low.rightHalf .scope{left:auto;right:calc(50% + 12cqw)}
+/* Old Money · linen, inset brass and ivory */
+.dialogBody .theme.estate{background:linear-gradient(110deg,#f9f4e3,#dfcfaf);color:#163d34;border:1px solid #af9061}
+.dialogBody .theme.estate small{color:#65543a}
+.dialogBody .theme.estate.current{outline-color:#a88240}
+.dialogBody .theme.estate svg{color:#155a47}
+[data-look=estate]{
+ color-scheme:light;--surface:#fcf8ed;--control:#eee6d4;--ink:#143e33;--muted:#665d4b;--mint:#11654b;--pink:#9b3044;
+ --groove:#483122;--rim:#c6af82;--stone:.89cqw;--wall:#dcad57;--tint:#825221;--glint:#fff3be;
+ --frame:repeating-linear-gradient(86deg,#2c180e18 0 1px,#e6a45610 2px,transparent 4px 8px),linear-gradient(105deg,#382116,#734e31 30%,#51341f 57%,#714b30 83%,#342017);
+ --tile:linear-gradient(145deg,#fffdf0,#f6eed8 64%,#e0cba6)
+}
+[data-look=estate] body{color:var(--ink);background:#f1e9d8}
+[data-look=estate] .sky{background:repeating-linear-gradient(90deg,#54372007 0 1px,transparent 1px 3px),repeating-linear-gradient(#573c1606 0 1px,transparent 1px 4px),radial-gradient(ellipse at 42% 34%,#fffcf2 5%,#f3eddf 62%,#e6dac2)}
+[data-look=estate] .sky:before,[data-look=estate] .sky:after{display:none}
+[data-look=estate] .focus .board{border-radius:2.55cqw;border:1px solid #342012;box-shadow:inset 0 0 0 .39cqw #4c311f,inset 0 0 0 .62cqw #deb76d,inset 0 0 0 .8cqw #422b15,0 .67cqw #352419,0 .84cqw #ad8b59,0 1.24cqw #3e291b,0 2.2cqw 3cqw #49311745}
+[data-look=estate] .board:after{content:'';pointer-events:none;position:absolute;inset:.78cqw;--pin:radial-gradient(circle,#fff6c5 0,#bb9049 43%,#55341c 57%,transparent 66%);background:var(--pin) top left,var(--pin) top right,var(--pin) bottom left,var(--pin) bottom right;background-size:1.55cqw 1.55cqw;background-repeat:no-repeat;z-index:2}
+[data-look=estate] .focus .grid{border-radius:1.1cqw;box-shadow:0 0 0 .28cqw #352216,0 0 0 .43cqw #d6ad66}
+[data-look=estate] .focus .cell:not(.topline,.bottomline,.legal,.light,.ghost){border:.16cqw solid #fff9e8;box-shadow:inset 0 .2cqw .06cqw #fff,0 .38cqw 0 #bda27a,0 .61cqw .36cqw #20160966}
+[data-look=estate] .focus .cell:nth-child(even):not(.topline,.bottomline,.legal,.light,.ghost){background:linear-gradient(145deg,#f9f1dd,#eddfbf 66%,#d5bb95)}
+[data-look=estate] .topline{background:linear-gradient(145deg,#32634c,#0f3f35);border-color:#64816a;color:#f5dc97;box-shadow:0 .36cqw #102e25}
+[data-look=estate] .bottomline{background:linear-gradient(145deg,#96384a,#581e2d);border-color:#b87574;color:#f5dc97;box-shadow:0 .36cqw #441120}
+[data-look=estate] .chev{opacity:.9;width:34%}
+[data-look=estate] .focus .legal:not(.topline,.bottomline){background:linear-gradient(145deg,#e1ebcf,#adbea1);border-color:#d6ddbf;box-shadow:0 .38cqw #637354}
+[data-look=estate] .dot{background:#0b533f;box-shadow:0 0 0 .32cqw #fff5d5,0 0 0 .5cqw #aa8b50}
+[data-look=estate] .focus .cell:is(.light,.ghost){background:#6f997c;border:2px solid #114a32;box-shadow:inset 0 0 0 .49cqw #ffe08c}
+[data-look=estate] .focus .pawn{filter:drop-shadow(0 .55cqw .32cqw #32160e73)}
+[data-look=estate] .focus .bar{border-radius:.5cqw;box-shadow:0 0 0 .19cqw #5e391a,0 .39cqw 0 var(--sh),0 .67cqw .7cqw #27120a94}
+[data-look=estate] .focus .bar.recent,[data-look=estate] .focus .bar.played{--hi:#ffe6bf;--md:#cc7241;--lo:#98431f}
+[data-look=estate] .trace{color:#14714e;filter:drop-shadow(0 0 1px #fff)}
+[data-look=estate] .trace.opp{color:#9e2136}
+[data-look=estate] :is(.rank,.file){color:#ffeac6}
+[data-look=estate] :is(h2,h3,.titleButton strong,.outcome,.numbers strong,.bot strong){font-family:Georgia,'Times New Roman',serif;color:#143e33;letter-spacing:-.4px}
+[data-look=estate] .titleButton span{color:#795825;font-size:11px;text-transform:uppercase;letter-spacing:1.3px}
+[data-look=estate] .titleButton span:before,[data-look=estate] .titleButton span:after{content:'';display:inline-block;width:14px;height:1px;vertical-align:middle;background:#ac8c54;margin:0 7px}
+[data-look=estate] :is(.focus .playtools button,.focus .tool,.focus .selector button,.icon,.textBtn,.bot,.numbers div,.caption .brief,.item span,.item:not(.theme) small,p,.note,.coach p,.coach strong){color:#294c40}
+[data-look=estate] .focus .caption:not(.error),[data-look=estate] .focus .selector{border-radius:11px;box-shadow:0 2px 5px #452c0d0a}
+[data-look=estate] .focus .caption.clue{--accent:#95702e}
+[data-look=estate] .focus .caption.error,[data-look=estate] .coach.bad{background:#fae6da;border-color:#c98072;--accent:#92313c}
+[data-look=estate] .focus .selector .chosen,[data-look=estate] .primary,[data-look=estate] .pickedBot{color:#fff4d8;background:#123f33;border-color:#a2844d;box-shadow:inset 0 0 0 1px #b19a65,0 2px 0 #092c23}
+[data-look=estate] .pickedBot :is(strong,span){color:#fff6dd}
+[data-look=estate] .focus .playtools .lit{color:#006849;font-weight:700}
+[data-look=estate] .coach:not(.bad){background:#e5e9d8;border-color:#c2c6ad}
+[data-look=estate] .current:not(.theme){box-shadow:inset 0 0 0 1px #8f7445;background:#e6d9bb;color:#173c31}
+[data-look=estate] :is(.matrix,.chapters) button:not(.current){background:#ede5d3}
+[data-look=estate] dialog{box-shadow:0 20px 60px #261d1055}
+[data-look=estate] dialog::backdrop{background:#221c1285}
+[data-look=estate] .milo{filter:drop-shadow(0 3px 3px #331e1333)}
+[data-look=estate] .milo [id$="-ear"] stop:nth-child(1){stop-color:#f6dfa3}
+[data-look=estate] .milo [id$="-ear"] stop:nth-child(2){stop-color:#ac8547}
+[data-look=estate] .milo [id$="-ear"] stop:nth-child(3){stop-color:#56321c}
+[data-look=estate] .milo [id$="-shell"] stop:nth-child(2){stop-color:#fff7e2}
+[data-look=estate] .milo [id$="-shell"] stop:nth-child(3){stop-color:#dfcea5}
+[data-look=estate] .milo [id$="-shell"] stop:nth-child(4){stop-color:#a8844d}
+@media(hover:hover){
+ [data-look=estate] :is(.tool,.playtools button,.icon,.selector button:not(.chosen)):hover{background:#dbcdb5;color:#10342b}
+}
+
+[data-look=estate] .focus .sight:not(.blocked){color:#5ce2a8;--shade:#0b422e}
+[data-look=estate] .theme:not(.estate) svg{color:#74f6c6}
+[data-look=estate] .focus .peek{filter:drop-shadow(0 1px 1px #58451a25)}
+@media(max-height:720px) and (max-width:375px){
+ .focus .playtools:has(:nth-child(3)) button{flex-direction:column;gap:1px;font-size:11px}
+ .focus .playtools:has(:nth-child(3)) button svg{height:14px}
+}
+@media(max-width:365px),(min-aspect-ratio:1.1) and (max-width:780px){
+ [data-look=estate] .titleButton span{letter-spacing:.5px;font-size:10px}
+ [data-look=estate] .titleButton span:before,[data-look=estate] .titleButton span:after{display:none}
+}

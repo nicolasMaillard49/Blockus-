@@ -31,7 +31,7 @@ function viewport(){
  if(view&&Math.abs(view.scale-1)<.01){
   document.documentElement.style.setProperty('--screen',Math.floor(view.height)+'px')
  }
- fitModal()
+ fitModal();positionMilo()
 }
 window.addEventListener('resize',viewport);
 window.addEventListener('pageshow',viewport);
@@ -42,8 +42,8 @@ function rules(n=0){
  const parts=[
  ['Traversée','Rejoins la ligne verte en haut avant que le rouge atteigne celle du bas. Toute la rangée compte.','À chaque tour, déplace ton pion d’une case horizontalement ou verticalement, ou pose un mur. En duel, chacun a dix murs.'],
  ['Au contact','Si le pion voisin est accessible, tu peux sauter par-dessus. Un mur entre vous empêche le saut.','Si un mur ou le bord bloque la réception, tu peux passer en diagonale sur un côté libre du pion adverse.'],
- ['Les murs','Glisse Horizontal ou Vertical sur le plateau. Relâche au vert pour poser ton mur. Au rouge ou hors de la grille, le geste est annulé.','Un mur couvre deux cases. Les murs peuvent se toucher, jamais se croiser ni se chevaucher. Chacun doit garder un chemin vers son but.'],
- ['Les distances','En duel, les pas indiquent le plus court chemin sans tenir compte de l’autre pion. Un saut peut changer le résultat.','Dans les leçons de trajet, le rouge reste immobile et les sauts comptent. Indice te donne une piste. Touche cette piste si tu veux demander la solution.']
+ ['Les murs','Glisse Horizontal ou Vertical sur le plateau. Relâche au vert pour poser ton mur. Le viseur flotte au-dessus de ton doigt. En rouge ou hors de la grille, il annule la pose.','Un mur couvre deux cases. Les murs peuvent se toucher, jamais se croiser ni se chevaucher. Chacun doit garder un chemin vers son but.'],
+ ['Les distances','En duel, les pas indiquent le plus court chemin sans tenir compte de l’autre pion. Un saut peut changer le résultat.','Dans les leçons de trajet, le rouge reste immobile et les sauts comptent. Touche la tête de Milo au bord de l’écran pour obtenir une piste. La solution reste cachée jusqu’à ta demande.']
  ];
  const [title,p,q]=parts[n];
  dialog('Règles · '+(n+1)+' / 4','<h3>'+title+'</h3><p>'+p+'</p><p>'+q+'</p><div class="actions">'+(n?button('rule'+(n-1),'Retour','','secondary'):'')+button(n===3?'close':'rule'+(n+1),n===3?'Compris':'Suite','','primary')+'</div>')
@@ -143,7 +143,22 @@ function detail(){
  const dueling=mode==='duel';
  const text=dueling?'Rejoins la ligne verte en premier. À chaque tour, avance ou pose un mur. Les compteurs indiquent les murs restants et la distance au but.':objective();
  const tip=feedback||(!dueling&&!v?miloQuestion():'');
- dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+(selector()&&!hint?.soft?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sors de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?.soft?'Indice de Milo':hint?(dueling?'Suggestion de Milo':'Solution'):'Conseil de Milo'):'')+(hint?.soft?'<p class="note">'+method()+'</p>'+button('reveal',dueling?'Montrer la suggestion':'Montrer la solution','eye','secondary'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'&&!hint?.soft?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
+ dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+(selector()&&!hint?.soft?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sur écran tactile, le viseur est au-dessus de ton doigt. Sors le viseur de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?.soft?'Indice de Milo':hint?(dueling?'Suggestion de Milo':'Solution'):'Conseil de Milo'):'')+(hint?.soft?'<p class="note">'+method()+'</p>'+button('reveal',dueling?'Montrer la suggestion':'Montrer la solution','eye','secondary'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'&&!hint?.soft?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
+}
+function positionMilo(){
+ const peek=$('.peek'),tools=$('.playtools');
+ if(!peek?.isConnected||!tools?.isConnected)return;
+ const row=tools.getBoundingClientRect();
+ peek.style.top=Math.round(row.top+row.height/2)+'px';
+ // Reserve a touch target only when the edge overlaps the controls.
+ tools.style.paddingRight=Math.max(0,Math.ceil(row.right+peek.offsetWidth+6-innerWidth))+'px'
+}
+function miloTip(){
+ if(done||wait||(!training()&&!data.assist))return;
+ if(!hint?.soft)softClue();
+ dialog('L’astuce de Milo',coach(feedback,'À toi de trouver')+
+ '<p>'+method()+'</p>'+button('close','À moi de jouer','play','primary')+
+ button('reveal',training()?'Montrer la solution':'Montrer la suggestion','eye','textBtn'))
 }
 function compactInfo(){
  const dueling=mode==='duel';
@@ -162,9 +177,12 @@ function compactInfo(){
  else if(hint){message=feedback;tone='clue'}
  else if(guideOpen)message=dueling?'Vise le haut. Touche une case ou glisse un mur.':objective();
  const caption=message?'<div class="caption '+tone+'">'+button(action,'<span>'+message+'</span>',bad?'help':hint?'bulb':'target','brief')+button('dismiss','','x','tool','Masquer les consignes')+'</div>':'';
- let middle=hint?.soft?button('detail','Milo','bulb','lit','Indice de Milo'):hint?button('hide','Masquer','eye','lit'):dueling&&!data.assist?button('help','Règles','help'):button('hint','Indice','bulb');
- let tools='<div class="playtools">'+button('instructions','Consignes','book',guideOpen?'lit':'')+middle+(dueling?button('undo','Annuler','undo'):button('restart','Rejouer','reset'))+'</div>';
- return bar+'<div class="dock'+(wait?' waiting':'')+'">'+caption+selector()+tools+'</div>'
+ const coachOn=training()||data.assist;
+ const extra=!coachOn?button('help','Règles','help'):hint&&!hint.soft?button('hide','Masquer','eye','lit'):'';
+ const tools='<div class="playtools">'+button('instructions','Consignes','book',guideOpen?'lit':'')+extra+(dueling?button('undo','Annuler','undo'):button('restart','Rejouer','reset'))+'</div>';
+ const peek=coachOn&&!wait?button('peek',milo(data.theme===5?'#ffde8a':'#59ffda'),'','peek'+(data.motion?' alive':''),'Astuce de Milo'):'';
+ return bar+'<div class="dock'+(wait?' waiting':'')+'">'+caption+selector()+tools+'</div>'+peek
+
 }
 function recap(){
  const dueling=mode==='duel';
@@ -174,7 +192,7 @@ function render(before){
  abortDrag();
  head();main.className='focus';
  main.innerHTML=boardHTML()+'<section class="panel">'+compactInfo()+'</section>';
- drawModels(main);animateTurn(before,s,done)
+ drawModels(main);positionMilo();animateTurn(before,s,done)
 }
 function compare(s,t){
  const e=effects(s,t);
@@ -367,6 +385,7 @@ function act(a){
  case 'variant':return lesson(id,firstOpen(id));
  case 'next':return !v?id===courses.length-1?catalog(true):lesson(id+1):v<sets?lesson(id,v+1):id===courses.length-1?stats():lesson(id+1,1);
  case 'p':case 'h':case 'v':guideOpen=false;resetInput();ori=a;return render();
+ case 'peek':return miloTip();
  case 'hint':return softClue();
  case 'reveal':return reveal();
  case 'hide':resetInput();return render();
