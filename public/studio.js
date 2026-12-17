@@ -53,19 +53,35 @@ function makeMesh(style){
   }
  }
  if(style===0){
-  // Micro-drone with a ceramic shell, smoked visor and lit optical sensors.
-  lathe([[0,0],[.28,0],[.35,.04],[.375,.1],[.34,.18],[.23,.225],[0,.225]],3);
-  rim(.374,.076,2,.041);
-  oval(0,.27,0,.248,.17,.22,0);
-  oval(0,.604,0,.436,.392,.408,0,0,28);
+  // Floating pilot. The lens, the rear turbine and the ear caps have their own geometry.
+  lathe([[0,0],[.26,0],[.355,.044],[.372,.087],[.349,.146],[.28,.181],[0,.18]],3);
+  rim(.368,.066,2,.023);
+  lathe([[.318,.134],[.282,.174],[.214,.196],[.173,.192]],1);
+  for(let n=0;n<6;n++)lathe([[.345,.145],[.302,.18],[.261,.187]],0,6,n*TAU/6,.53);
+  oval(0,.27,0,.209,.118,.194,2);
+  oval(0,.62,0,.428,.404,.403,0,0,32);
+  // Dark gasket and polished visor with a curved luminous upper edge.
+  oval(0,.686,.227,.39,.273,.225,1,.41,28);
+  oval(0,.685,.247,.382,.261,.227,3,.41,30);
   for(const k of [-1,1]){
-   oval(k*.41,.59,0,.08,.146,.138,3);
-   oval(k*.455,.6,0,.044,.096,.107,2);
+   oval(k*.144,.773,.432,.054,.096,.038,2,.43,18);
+   oval(k*.144,.796,.461,.024,.051,.016,8,.43,12);
+   oval(k*.401,.604,0,.109,.177,.169,3,0,18);
+   oval(k*.456,.617,0,.076,.143,.138,1,0,18);
+   oval(k*.486,.621,0,.059,.11,.105,0);
+   oval(k*.516,.628,0,.036,.067,.067,2);
   }
-  oval(0,.695,.242,.356,.239,.21,3,.43,26);
-  for(const k of [-1,1])oval(k*.14,.774,.409,.051,.092,.044,2,.43);
-  oval(0,.985,-.055,.024,.094,.024,3);
-  oval(0,1.08,-.055,.07,.07,.07,2)
+  // Rear jet: nested rings catch the light when the pilot turns its back.
+  oval(0,.679,-.32,.259,.256,.128,3,-.24,22);
+  oval(0,.696,-.368,.224,.223,.097,1,-.24,22);
+  oval(0,.701,-.4,.187,.186,.08,2,-.24,22);
+  oval(0,.708,-.43,.144,.143,.067,3,-.24,20);
+  oval(0,.719,-.466,.085,.085,.046,2,-.24,20);
+  oval(0,.72,-.497,.05,.05,.023,8,-.24);
+  for(const k of [-1,1])oval(k*.279,.84,-.16,.045,.089,.129,1,-.47);
+  oval(0,.998,-.03,.099,.048,.095,3);
+  oval(0,1.05,-.03,.025,.089,.025,1);
+  oval(0,1.123,-.03,.065,.065,.065,2);
  }else if(style===1){
   lathe([[.36,0],[.41,.05],[.41,.16],[.35,.2],[.29,.24],[.24,.66],[.36,.76],[.36,.85],[0,.85]],0,18);
   rim(.4,.1);rim(.31,.69);rim(.37,.8);lathe([[0,.86],[.215,.86]],3);
@@ -118,9 +134,15 @@ function paintModel(canvas,style,side,spin=.35,lift=0){
  const size=canvas.width,context=canvas.getContext('2d');
  const key=[style,side,size].join('.');
  if(spin===.35&&restFrames.has(key)){context.putImageData(restFrames.get(key),0,0);return}
- const frame=context.createImageData(size,size),buf=frame.data,depth=new Float32Array(size*size).fill(-10);
+ const frame=context.createImageData(size,size);
+ rasterize(frame.data,size,style,side,spin,lift);
+ context.putImageData(frame,0,0);
+ if(spin===.35)restFrames.set(key,frame)
+}
+function rasterize(buf,size,style,side,spin,lift=0){
+ const depth=new Float32Array(size*size).fill(-10);
  const color=rgb(themes[style][side+3]),metal=rgb(['a9c5e0','edb677','cddffb','ffd776','e3fcff','f1c562','efba61'][style]);
- const colors=[color,metal,color,[12,19,40],color,[255,224,165],[86,152,43],[12,7,5]],scale=size*.74;
+ const colors=[color,metal,color,[12,19,40],color,[255,224,165],[86,152,43],[12,7,5],[222,248,255]],scale=size*(style===0?.717:.74);
  const az=Math.cos(spin),bz=Math.sin(spin),el=.45+lift*.18,c=Math.cos(el),t=Math.sin(el);
  function project([x,y,z,nx,ny,nz]){
   const X=x*az+z*bz,Z=z*az-x*bz,NX=nx*az+nz*bz,NZ=nz*az-nx*bz;
@@ -150,6 +172,11 @@ function paintModel(canvas,style,side,spin=.35,lift=0){
    let highlight=spec*176+glint*84+edge*44+rim*17;
    if(m===0&&style===0)highlight+=20*diff+edge*55;
    if(m===3||m===7)highlight=spec*70+glint*36+edge*21;
+   if(style===0&&m===3){
+    const glass=Math.max(0,ny*c-nz*t);
+    highlight+=glass*glass*83+Math.max(0,glass-.46)*27;
+   }
+   if(m===8)highlight+=145;
    if(m===5||m===6)highlight*=.33;
    if(m===1)highlight+=25*Math.sin(ny*14+nx*4+spin)+35;
    if(m===2)highlight=65+spec*190+edge*62;
@@ -158,17 +185,19 @@ function paintModel(canvas,style,side,spin=.35,lift=0){
    buf[i+3]=m===4?Math.min(255,150+edge*118+highlight):255
   }
  }
- context.putImageData(frame,0,0);
- if(spin===.35)restFrames.set(key,frame)
 }
+const spinFrames=160,spinSize=120;
 function modelHTML(style,side,preview=false){
- return '<canvas width="'+(preview?88:156)+'" height="'+(preview?88:156)+'" class="'+(preview?'sample':'pawn '+(side?'red':'green'))+'" data-model="'+style+'" data-side="'+side+'" aria-hidden="true"></canvas>'
+ const size=preview?88:style===0?spinSize:156;
+ return '<canvas width="'+size+'" height="'+size+'" class="'+(preview?'sample':'pawn '+(side?'red':'green'))+'" data-model="'+style+'" data-side="'+side+'" aria-hidden="true"></canvas>'
 }
 function drawModels(scope=document){
- for(const el of scope.querySelectorAll('canvas[data-model]'))paintModel(el,+el.dataset.model,+el.dataset.side)
+ for(const el of scope.querySelectorAll('canvas[data-model]'))paintModel(el,+el.dataset.model,+el.dataset.side);
+ if(scope===main)syncSpin()
 }
 function rotatePiece(el,wait,duration,leap){
  const style=+el.dataset.model,side=+el.dataset.side,start=performance.now()+wait;
+ if(style===0)return; // The idle turntable keeps turning throughout the jump.
  let last=0;
  function spin(now){
   if(!el.isConnected)return;
@@ -179,59 +208,51 @@ function rotatePiece(el,wait,duration,leap){
  }
  requestAnimationFrame(spin)
 }
-// Synthèse locale. Un instrument et une gamme par décor.
-let ctx,bus,echo;
-function unlock(){
- if(!data.sound)return;
- try{
-  if(!ctx){
-   ctx=new (window.AudioContext||window.webkitAudioContext)();
-   bus=ctx.createGain();bus.connect(ctx.destination);
-   const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.114;wet.gain.value=.145;
-   bus.connect(delay);delay.connect(wet);wet.connect(ctx.destination);
-  }
-  if(ctx.state!=='running')ctx.resume().catch(()=>{});
-  bus.gain.value=data.volume/100
- }catch{}
+// The same phase survives rerendering, jumping, and the bot's reply.
+// Limit the cache to one shared pair of 120px turntables (about 18 MiB).
+let spinWorker=null,spinHandle=0,spinTime=0,spinLast=0,spinTargets=[];
+const spinCache=new Map();
+function syncSpin(){
+ if(spinHandle){cancelAnimationFrame(spinHandle);spinHandle=0}
+ spinTargets=[];
+ const active=data.theme===0&&motionOn()&&!document.hidden;
+ if(spinWorker)spinWorker.postMessage(active);
+ if(!active)return;
+ spinTargets=Array.from(main.querySelectorAll('.pawn[data-model="0"]'));
+ if(!spinTargets.length)return;
+ if(!spinWorker&&spinCache.size<spinFrames&&typeof Worker!=='undefined'){
+  try{
+   const worker=new Worker('turntable.js?v=8');spinWorker=worker;
+   worker.onmessage=({data:{frame,buffers}})=>{
+    spinCache.set(frame,buffers.map(buffer=>new ImageData(new Uint8ClampedArray(buffer),spinSize,spinSize)));
+    if(spinCache.size===spinFrames){worker.terminate();spinWorker=null}
+   };
+   worker.onerror=()=>{worker.terminate();spinWorker=null};
+   worker.postMessage(true)
+  }catch{spinWorker=null}
+ }
+ spinLast=0;spinHandle=requestAnimationFrame(turntableTick)
 }
-function note(freq,time,length,amp,type='sine',end=freq,pan=0){
- const o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
- o.type=type;o.frequency.setValueAtTime(freq,time);o.frequency.exponentialRampToValueAtTime(end,time+length*.72);
- g.gain.setValueAtTime(.00001,time);g.gain.linearRampToValueAtTime(amp,time+.009);g.gain.exponentialRampToValueAtTime(.00001,time+length);
- o.connect(g);if(p){p.pan.value=pan;g.connect(p);p.connect(bus)}else g.connect(bus);
- o.start(time);o.stop(time+length+.02)
-}
-function chime(good=1,event='',side=0){
- unlock();if(!data.sound||!ctx||!bus)return;
- const i=data.theme,root=[330,294,247,262,392,220,440][i],at=ctx.currentTime+.006;
- const b=side?.85:1,pan=side?.24:-.2;
- const tune=good===2?[0,4,7,12,16]:good===0?[2,-3]:event==='leap'?[0,7,12]:event==='wall'?[0,-5]:event==='test'?[0,7,12]:[0];
- tune.forEach((v,j)=>{
- const time=at+j*(event==='wall'?.05:.075),f=b*root*Math.pow(2,v/12),a=good===0?.12:.165;
- if(i===0){note(f*1.14,time,.29,a,'sine',f,pan);note(f*2,time,.21,a*.3)}
- if(i===1){note(f*.64,time,.19,a,'triangle',f*.44,pan);note(f*2.7,time,.35,.035);note(f*4.09,time,.17,.025)}
- if(i===2){note(f*1.65,time,.37,.11,'sine',f*.64,pan);note(f*.5,time,.4,a)}
- if(i===3){note(f,time,.56,a,'sine',f,pan);note(f*2.005,time,.29,.05);note(f*3.01,time,.19,.018)}
- if(i===6){
-  note(f,time,.36,a,'sine',f*.994,pan);note(f*3,time,.11,.031,'triangle',f*2.7,pan);
-  if(!j&&good&&(event==='wall'||event==='test'||good===2)){
-   note(1150,time+.077,.14,.037,'sine',1780,pan);
-   note(1550,time+.195,.19,.026,'sine',1240,pan)
+function turntableTick(now){
+ spinHandle=0;
+ if(document.hidden||!motionOn()||!spinTargets[0]?.isConnected)return;
+ const elapsed=spinLast?now-spinLast:0;
+ if(!spinLast||elapsed>=(spinWorker||spinCache.size===spinFrames?20:52)){
+  spinTime+=Math.min(90,elapsed);spinLast=now;
+  for(const el of spinTargets){
+   const side=Number(el.dataset.side);
+   const phase=2*Math.PI*spinTime/(side?6100:5600);
+   const angle=(side?-1:1)*(phase-.37*Math.sin(phase));
+   const frame=(Math.round(angle*spinFrames/(2*Math.PI))%spinFrames+spinFrames)%spinFrames;
+   // While the worker fills in the intermediate views, display a cached
+   // nearby angle instead of racing it with another render on the UI thread.
+   const view=spinWorker?[1,2,4,8].map(n=>Math.round(frame/n)*n%spinFrames).find(n=>spinCache.has(n)):frame;
+   if(view===undefined||el.lastFrame===view)continue;
+   el.lastFrame=view;
+   const pixels=spinCache.get(view)?.[side];
+   if(pixels)el.getContext('2d').putImageData(pixels,0,0);
+   else paintModel(el,0,side,.35+angle)
   }
  }
- if(i===5){
-  note(f,time,.73,a*.82,'sine',f,pan);
-  note(f*2.002,time,.32,a*.41,'sine',f*2,pan);
-  note(f*3.012,time,.16,a*.17,'sine',f*3,pan);
-  note(198,time,.052,.045,'triangle',79,pan)
- }
- if(i===4){note(f*1.5,time,.68,.105,'sine',f*1.5,pan);note(f*3.17,time,.49,.032);note(f*4.62,time,.44,.015)}
- });
- if(event==='wall')note(144,at,.28,.26,'triangle',52);
- if(event==='leap')note(root*.6,at,.27,.078,'sine',root*2)
+ spinHandle=requestAnimationFrame(turntableTick)
 }
-function moveSound(a,old,k){
- const jump=!iswall(a)&&Math.abs(fileOf(a)-fileOf(old.p[k]))+Math.abs(row(a)-row(old.p[k]))>1;
- chime(1,iswall(a)?'wall':jump?'leap':'step',k)
-}
-for(const event of ['pointerdown','touchend','keydown'])document.addEventListener(event,unlock,{passive:true});

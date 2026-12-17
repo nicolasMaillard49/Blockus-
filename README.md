@@ -16,6 +16,16 @@ Le chapitre 11 travaille l’ordre des murs, le mur préparatoire, la double men
 
 Le classement local démarre à 1 000 Elo, avec un coefficient de 32 et un plancher à 100. Les niveaux des bots sont indicatifs. Milo ajuste sa force selon le classement et les cinq derniers résultats, entre 400 et 1 900. Seuls les nouveaux duels terminés modifient le score, y compris les parties avec indices. Le bilan permet de revoir chaque tour et de comparer son coup à une suggestion. La précision est une estimation à un coup.
 
+### Accueil et duels
+
+Le menu du duel permet de revenir à l’accueil en gardant la partie. Abandonner ou remplacer un duel après un coup conservé compte comme une défaite sans XP. La confirmation affiche la variation d’Elo. Sans coup joué, le classement reste inchangé. En fin de partie, choisis Menu, Analyser ou Rejouer.
+
+Le mode invité utilise le stockage de session de l’onglet. Il conserve ses propres parties, réglages, exercices et Elo au rechargement. Quitter ce mode efface ce profil temporaire. Le lien direct est [Jouer en invité](https://sillage-9x9.vercel.app/?invite=1). Le mode protège contre les modifications accidentelles. Toute personne ayant le téléphone peut en sortir.
+
+Le signal « Coup brillant ! » récompense une parade unique, un saut utile ou un détour net d’au moins trois pas parmi les premiers choix de Milo à un tour. Il s’agit d’une estimation locale. Il accompagne aussi certaines combinaisons avancées résolues sans aide.
+
+Dans Réglages, touche Tester le son. En cas de silence, essaye Sortie multimédia puis teste à nouveau. Les effets sont générés sur l’appareil. La rotation des pions Néon et l’onde de choc des murs suivent le réglage des animations et la préférence système de réduction des mouvements.
+
 ## Développement
 
 Le jeu utilise uniquement HTML, CSS et JavaScript. Pour le tester, exécuter `python3 -m http.server 8080 --directory public` depuis la racine du dépôt puis ouvrir http://localhost:8080.
@@ -40,4 +50,4 @@ Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou
 
 ## Tests
 
-Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs` et `node scripts/pairs.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.
+Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Lancer `node scripts/feedback.cjs` pour contrôler les profils, les abandons, les signaux sonores et les vues 3D. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs` et `node scripts/pairs.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.

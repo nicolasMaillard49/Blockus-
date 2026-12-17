@@ -1,11 +1,7 @@
 'use strict';
 const $=q=>document.querySelector(q),main=$('main'),modal=$('dialog');
-const initial={elo:1000,theme:0,volume:55,motion:true,log:{},hints:{},done:{},miss:{},records:[],sound:true,coords:true,current:0,level:1,assist:true,match:null};
-let data;
-try{data={...initial,...JSON.parse(localStorage.getItem('sillage2'))}}catch{data={...initial}}
-let persistent=true;
-function save(){try{localStorage.setItem('sillage2',JSON.stringify(data))}catch{persistent=false}}
-const xp=()=>Object.keys(data.done).length*20+data.records.reduce((n,r)=>n+(r.won?30:5),0);
+let data=loadProfile();
+const xp=()=>Object.keys(data.done).length*20+data.records.reduce((n,r)=>n+(r.won?30:r.resigned?0:5),0);
 const pad=n=>String(n).padStart(2,'0');
 const key=(i,v)=>i+'-'+v;
 const total=v=>courses.filter((_,i)=>data.done[key(i,v)]).length;
@@ -14,6 +10,7 @@ const button=(a,label,ic='',cls='',title='')=>`<button data-a="${a}" class="${cl
 let timer;
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').className='show';timer=setTimeout(()=>$('#toast').className='',2600)}
 function head(){
+ document.body.classList.toggle('guestMode',guest);
  document.body.classList.toggle('playing',true);
  $('nav').innerHTML=[['book','Cours'],['puzzle','Exercices'],['game','Jouer'],['chart','Bilan']].map(([ic,l],i)=>button('nav'+i,l,ic,page===i?'sel':'')).join('');
  $('.utils').innerHTML=button('nav3',xp()+' XP','zap','xp')+'<span class="divider"></span>'+button('sound','',data.sound?'sound':'mute','icon',data.sound?'Couper le son':'Activer le son')+button('settings','','gear','icon','Réglages')
@@ -54,7 +51,7 @@ const wallOnly=()=>training()&&(['wall','net','block','pair'].includes(kind())||
 function resetInput(){
  hint=null;feedback='';bad=false;ori=wallOnly()?([7,25].includes(id)?'v':'h'):'p'
 }
-function stop(){abortDrag();window.scrollTo(0,0);clearTimeout(botTimer);wait=false;$('#toast').className='';modal.close()}
+function stop(){clearMoment();abortDrag();window.scrollTo(0,0);clearTimeout(botTimer);wait=false;$('#toast').className='';modal.close()}
 function lesson(i,variant=0,show=true){
  guideOpen=show;assisted=false;
  stop();id=i;v=variant;page=v?1:0;mode=v?'exercise':'lesson';
@@ -68,6 +65,7 @@ function checkpoint(){
  save()
 }
 function restoreSession(){
+ if(data.lastPlay==='home'||(!data.match?.turns?.length&&!data.practice&&data.lastPlay!=='duel')){id=data.current;return home(false)}
  if(data.match&&(data.lastPlay==='duel'||(!data.lastPlay&&data.match.turns?.length)))return startGame(true);
  const p=data.practice;
  if(!p||!courses[p.id]||courses[p.id][5][p.v]!==p.setup||!Array.isArray(p.moves))return lesson(data.current);
@@ -99,11 +97,11 @@ function startGame(resume=false){
  s=last?play(last.s,last.a,0):state();
  if(last&&last.b==null){resetInput();return queueReply(last)}
  if(last)s=play(s,last.b,1);
- resetInput();saveMatch();render()
+ resetInput();saveMatch(!!match?.shown);render()
 }
-function saveMatch(){
- data.lastPlay=finished?'practice':'duel';
- data.match=finished?null:{rating:matchRating,turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
+function saveMatch(shown=false){
+ data.lastPlay=finished?'home':'duel';
+ data.match=finished?null:{rating:matchRating,shown,turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
 }
 function boardHTML(){
  const lessons=training()||mode==='demo',duel=mode==='duel';
@@ -159,9 +157,12 @@ function coach(msg,title='Conseil de Milo'){
 }
 let guideOpen=true,assisted=false;
 function gameMenu(){
- const options=[['nav0','Cours','book'],['nav1','Exercices','puzzle'],['nav2','Jouer contre un bot','game'],['nav3','Bilan et historique','chart']];
+ const active=mode==='duel'&&!done;
+ const options=[['home',active?'Accueil · garder la partie':'Accueil','home']];
+ if(active)options.push(['resign','Abandonner','flag']);
+ else options.push(['nav0','Cours','book'],['nav1','Exercices','puzzle'],['nav2','Jouer contre un bot','game'],['nav3','Bilan et historique','chart']);
  if(!done)options.push(['detail',predicting()?'Méthode de calcul':training()?'Conseil de Milo':'Consignes du duel','target']);
- options.push(['themes','Thèmes','eye']);
+ options.push(['themes','Thèmes','layers'],['guest',guest?'Quitter le mode invité':'Mode invité','guest']);
  if(mode==='lesson')options.push(['demo','Démonstration','eye']);
  options.push(['help','Règles du jeu','help'],['settings','Réglages','gear']);
  dialog('Sillage', '<div class="gameMenu">'+options.map(([a,l,i])=>button(a,l,i,'item')).join('')+'</div>')
@@ -204,14 +205,15 @@ function compactInfo(){
  const dueling=mode==='duel';
  let title=dueling?'Duel contre '+bots[data.level]:v?seriesInfo(id,v).title:courses[id][0];
  let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1))+' · '+matchRating+' Elo':(v?'Ex. '+seriesInfo(id,v).number+' · '+ranks[seriesInfo(id,v).step]+' · '+(seriesInfo(id,v).step+1)+'/5':'Leçon '+pad(id+1)+' / '+courses.length);
- const bar='<div class="toolbar">'+button('menu','','list','tool','Menu')+button(dueling?'detail':'list','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div>';
+ const bar='<div class="toolbar">'+(dueling&&done?button('home','','home','tool','Accueil'):button('menu','','list','tool','Menu'))+button(dueling?'detail':'list','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div>';
  if(predicting())return bar+predictionPanel();
  if(done){
   const won=dueling&&win(s.p[0],0);
-  const label=dueling?(won?'Victoire':'Défaite')+' · '+eloLabel(record):(v?'Exercice réussi':'Leçon réussie');
-  const extra=dueling?0:bonus;
-  const next=dueling?'Analyser':v&&!nextExercise()?'Mon bilan':!v&&id===courses.length-1?'Exercices':v?(seriesInfo(id,v).step===4?'Série suivante':'Exercice suivant'):'Leçon suivante';
-  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary',!dueling&&['pair','force'].includes(kind())?'Calcul':'Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
+  const label=dueling?(record?.resigned?'Abandon':won?'Victoire':'Défaite')+' · '+eloLabel(record):(v?'Exercice réussi':'Leçon réussie');
+  if(dueling)return bar+'<div class="dock result"><div class="outcome">'+icon(won?'trophy':'flag')+label+'</div><div class="finishbuttons duelEnd">'+button('home','Menu','home','tool')+button('review','Analyser','chart','tool')+button('again','Rejouer','reset','primary')+'</div></div>';
+  const extra=bonus;
+  const next=v&&!nextExercise()?'Mon bilan':!v&&id===courses.length-1?'Exercices':v?(seriesInfo(id,v).step===4?'Série suivante':'Exercice suivant'):'Leçon suivante';
+  return bar+'<div class="dock result"><div class="outcome">'+icon('check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button('restart','','reset','tool','Rejouer')+button('summary',['pair','force'].includes(kind())?'Calcul':'Détails','book','tool')+button('next',next,'','primary')+'</div></div>'
  }
  let message='',action='detail',tone='';
  if(bad){message=feedback;tone='error'}
@@ -265,6 +267,7 @@ function submit(a){
  if(wait||done||predicting())return;
  if(iswall(a)&&!place(s,a,0))return toast('Chaque pion doit garder un passage.');
  if(!iswall(a)&&!moves(s.g,s.p[0],s.p[1]).includes(a))return;
+ const solo=hint?.a==null&&!hint?.path&&(training()||!data.match?.shown);
  guideOpen=false;
  const t=play(s,a,0);
  if(training()){
@@ -303,32 +306,46 @@ function submit(a){
  }else if(type==='force'){feedback='Le rouge répond en '+nameOf(s.p[1])+'. '+objective();guideOpen=true}
  else if(type==='route')feedback=nextStep();
  else feedback=(iswall(a)?'Le mur lui ajoute '+e.opp+' pas. ':'')+'Le rouge avance en '+nameOf(s.p[1])+'. Il te reste '+distance(s,0)+' pas, contre '+distance(s,1)+' pour lui.';
- checkpoint();if(done)chime(2);else moveSound(a,prev,0);render(prev);return
+ checkpoint();
+ const star=done&&!assisted&&solo&&['pair','force'].includes(type)&&v&&seriesInfo(id,v).step>=3;
+ if(star)showMoment(type==='pair'?'Double barrage réussi':'Victoire forcée');
+ moveSound(a,prev,0,star?'star':done?'win':'');render(prev);return
  }
- const h={s,a};historyTurns.push(h);s=t;resetInput();moveSound(a,h.s,0);
+ const reason=solo?highlight(s,t,a):'';
+ const h={s,a};historyTurns.push(h);s=t;resetInput();
+ clearMoment();
+ if(reason)showMoment(reason);
+ moveSound(a,h.s,0,reason?'star':win(s.p[0],0)?'win':'');
  if(win(s.p[0],0))return finish(true,h.s);
- queueReply(h,true)
+ queueReply(h,true,!!reason)
 }
-function queueReply(h,animate=false){
+function queueReply(h,animate=false,star=false){
  const t=s;
  wait=true;saveMatch();render(animate?h.s:undefined);
  botTimer=setTimeout(()=>{
  const b=rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
  if(win(s.p[1],1))return finish(false,t);
  saveMatch();moveSound(b,t,1);render(t)
- },480)
+ },star?1120:iswall(h.a)?680:490)
 }
-function finish(won,before){
+function settle(won,resigned,level,rival,turns){
+ const elo=eloResult(data.elo,rival,won);
+ data.elo=elo.after;
+ record={won,resigned,elo,level,turns,at:Date.now(),date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+ data.records.unshift(record)
+}
+function finish(won,before,resigned=false){
+ if(resigned)clearMoment();
  finished=true;wait=false;done=true;
- const elo=eloResult(data.elo,matchRating,won);data.elo=elo.after;
- record={won,elo,at:Date.now(),level:data.level,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),turns:historyTurns.map(h=>[h.a,h.b])};
- data.records.unshift(record);saveMatch();chime(won?2:0);render(before)
+ settle(won,resigned,data.level,matchRating,historyTurns.map(h=>[h.a,h.b]));
+ saveMatch();if(!won)chime(0);render(before)
 }
 function reveal(){
  if(!hint?.soft)return;modal.close();
  const a=training()?solutions(s,id)[0]:choose(s,0,1);
  if(a==null)return;
 
+ if(mode==='duel'&&data.match){data.match.shown=true;save()}
  guideOpen=false;bad=false;hint={a};ori=iswall(a)?a[0]:'p';
  feedback=(iswall(a)?desc(a)+'. Glisse le mur sur le repère et relâche. ':'Avance en '+nameOf(a)+'. ')+(training()?kind()==='race'&&!iswall(a)?'Recalcule la distance après la réponse du rouge.':courses[id][3]:compare(s,play(s,a,0)));
  if(training()&&kind()==='route')hint.path=[a,...path(step(s,a,0),0,true)];
@@ -370,20 +387,20 @@ function stats(){
  button('archive0','Historique des duels','chart','secondary')+
  '<h3>À retravailler</h3>'+(trouble.length?trouble.slice(0,3).map(([i,j,n])=>button('study'+i+'-'+j,courses[i][0]+'<small>'+(j?'Ex. '+seriesInfo(i,j).number:'Cours')+' · '+n+' erreur'+(n>1?'s':'')+'</small>','puzzle','item')).join(''):'<p>Les positions où tu fais une erreur restent ici jusqu’à une réussite sans aide.</p>')+
  button('journal','Exporter mon historique (.md)','book','textBtn')+
- '<p class="note">'+(persistent?'Sauvegarde automatique sur ce navigateur. La partie reprend au dernier coup.':'Stockage indisponible. Progression limitée à cette session.')+'</p>')
+ '<p class="note">'+(guest?'Profil invité temporaire. Tes résultats personnels restent séparés.':persistent?'Sauvegarde automatique sur ce navigateur. La partie reprend au dernier coup.':'Stockage indisponible. Progression limitée à cette session.')+'</p>')
 }
 function archive(j){
- const items=data.records.slice(j,j+4).map((r,i)=>button('replay'+(i+j),'<b class="'+(r.won?'victory':'defeat')+'">'+(r.won?'Victoire':'Défaite')+'</b> '+bots[r.level]+(r.elo?' ('+signed(r.elo.delta)+')':'')+' <small>'+r.date+' · '+r.turns.length+' tours</small>','chart','item')).join('');
+ const items=data.records.slice(j,j+4).map((r,i)=>button('replay'+(i+j),'<b class="'+(r.won?'victory':'defeat')+'">'+(r.resigned?'Abandon':r.won?'Victoire':'Défaite')+'</b> '+bots[r.level]+(r.elo?' ('+signed(r.elo.delta)+')':'')+' <small>'+r.date+' · '+r.turns.length+' tours</small>','chart','item')).join('');
  dialog('Mes duels',items?'<p>Touche une partie pour revoir tes coups.</p>'+items+'<div class="actions">'+(j?button('archive'+(j-4),'Plus récents','','secondary'):'')+(j+4<data.records.length?button('archive'+(j+4),'Plus anciens','','secondary'):'')+'</div>':'<p>Termine un duel pour analyser tes coups.</p>'+button('nav2','Jouer un duel','game','primary'))
 }
 function settings(){
- dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations et décors',data.motion!==false)+toggle('assist','Indices en duel',data.assist))
+ dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+button('testSound',data.sound&&data.volume?'Tester le son':'Activer et tester le son','sound','secondary')+'<span class="audioNote" data-sound-status role="status">Si le jeu reste muet, essaie la sortie multimédia.</span>'+toggle('useMedia','Sortie multimédia',!!data.useMedia)+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations et décors',data.motion!==false)+toggle('assist','Indices en duel',data.assist))
 }
 function palette(){
- dialog('Thèmes',themes.map(([tag,title,caption],i)=>button('look'+i,modelHTML(i,0,true)+'<div>'+title+'<small>'+caption+'</small></div>'+(i===data.theme?icon('check'):''),'','item theme '+tag+(i===data.theme?' current':''))).join('')+button('close','Jouer','play','primary'))
+ dialog('Thèmes',themes.map(([tag,title,caption],i)=>button('look'+i,modelHTML(i,0,true)+'<div>'+title+'<small>'+caption+'</small></div>'+(i===data.theme?icon('check'):''),'','item theme '+tag+(i===data.theme?' current':''))).join('')+button('close','Valider','check','primary'))
 }
-function redraw(){if(mode==='review')analyse(review);else if(mode==='demo')demo(exampleChoice);else render()}
-modal.addEventListener('input',e=>{if(e.target.type==='range'){data.volume=+e.target.value;save();unlock()}});
+function redraw(){if(mode==='home')home(false);else if(mode==='review')analyse(review);else if(mode==='demo')demo(exampleChoice);else render()}
+modal.addEventListener('input',e=>{if(e.target.type==='range'){data.volume=+e.target.value;save();if(!data.volume)hush();else unlock()}});
 modal.addEventListener('change',e=>{if(e.target.type==='range')chime(1,'test')});
 function act(a){
  if(drag)return;
@@ -411,7 +428,16 @@ function act(a){
  if(!place(s,w,0))return toast('Ce mur fermerait le dernier chemin.');
  return submit(w)
  }
+ if(['nav0','nav1','nav2','nav3','menu','new','again','resume','home'].includes(a))chime(1,'tap');
  switch(a){
+ case 'guest':return guestDialog();
+ case 'switchGuest':return switchGuest();
+ case 'home':case 'quit':return home();
+ case 'practiceResume':data.lastPlay='practice';save();return restoreSession();
+ case 'resign':return resignWarning();
+ case 'confirmResign':return resign();
+ case 'testSound':return testSound();
+ case 'muteHome':data.sound=!(data.sound&&data.volume);if(data.sound){data.volume=data.volume||70;chime(1,'test')}else hush();save();return home(false);
  case 'close':return modal.close();
  case 'menu':return gameMenu();
  case 'instructions':if(bad||hint){bad=false;hint=null;feedback='';guideOpen=true}else guideOpen=!guideOpen;return render();
@@ -422,8 +448,13 @@ function act(a){
  case 'themes':return palette();
  case 'explain':return dialog('Explication de Milo',coach(readText)+button('close','Retour','check','primary'));
  case 'assistGame':data.assist=!data.assist;save();if(mode==='duel'){resetInput();render()}return setup(pickLevel);
- case 'sound':case 'motion':case 'coords':case 'assist':
- data[a]=!data[a];save();if(a==='sound'){if(data.sound)chime(1,'test');else if(bus)bus.gain.value=0}
+ case 'sound':case 'useMedia':case 'motion':case 'coords':case 'assist':
+ data[a]=!data[a];
+ if(a==='sound'||a==='useMedia'){
+  hush();mediaOnly=false;
+  if(data.sound){data.volume=data.volume||70;chime(1,'test')}
+ }
+ save();
  if(a==='assist'&&mode==='duel')resetInput();
  redraw();return settings();
  case 'help':return rules();
@@ -445,7 +476,7 @@ function act(a){
  case 'list':return v?variants(id,seriesInfo(id,v).pack):catalog(false);
  case 'nav0':return catalog(false);
  case 'nav1':return catalog(true);
- case 'nav2':case 'quit':return setup();
+ case 'nav2':return setup();
  case 'nav3':return stats();
 
  case 'journal':return exportJournal();
@@ -462,9 +493,18 @@ function act(a){
  case 'reveal':return reveal();
  case 'hide':resetInput();return render();
 
- case 'undo':{if(!historyTurns.length)return toast('Aucun tour à annuler.');const old=s;s=historyTurns.pop().s;resetInput();saveMatch();return render(old)}
- case 'new':if(data.match?.turns.length)return dialog('Nouvelle partie','<p>La partie en cours sera remplacée.</p>'+button('begin','Commencer','game','primary')+button('close','Annuler','','textBtn'));
- case 'begin':data.level=pickLevel;return startGame();
+ case 'undo':{clearMoment();if(!historyTurns.length)return toast('Aucun tour à annuler.');const old=s;s=historyTurns.pop().s;resetInput();saveMatch();return render(old)}
+ case 'new':case 'replace':{
+ if(a==='new'&&data.match?.turns.length){
+ const cost=eloResult(data.elo,data.match.rating??rating(data.match.level),false).delta;
+ return dialog('Changer d’adversaire ?', '<p>Ton duel contre '+bots[data.match.level]+' comptera comme un abandon ('+signed(cost)+' Elo).</p>'+button('replace','Abandonner et jouer','game','primary forfeit')+button('resume','Reprendre le duel','','textBtn'))
+ }
+ if(a==='replace'&&data.match?.turns.length){
+  const m=data.match;
+  settle(false,true,m.level,m.rating??rating(m.level),m.turns)
+ }
+ data.level=pickLevel;return startGame()
+ }
  case 'again':return startGame();
  case 'resume':return startGame(true);
  case 'review':return openReview();

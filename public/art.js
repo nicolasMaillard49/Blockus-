@@ -1,4 +1,7 @@
 const icons={
+guest:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/>',
+home:'<path d="M2 11 12 3l10 8m-18-1v11h6v-7h4v7h6V10"/>',
+trophy:'<path d="M6 3h12v5a6 6 0 0 1-12 0zm0 2H2q0 7 5 6m11-6h4q0 7-5 6m-5 3v6m-5 1h10"/>',
 flag:'<path d="M5 22V3h14l-3 5 3 5H5"/>',
 book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
 puzzle:'<path d="M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 1 0-5z"/>',

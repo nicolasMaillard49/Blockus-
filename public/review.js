@@ -45,7 +45,7 @@ function reviewOverview(){
  const accuracy=Math.round(list.reduce((sum,r)=>sum+[100,85,55,10][r.grade],0)/list.length);
  const moments=list.map((r,i)=>({...r,i})).filter(r=>r.grade>1).sort((a,b)=>b.gap-a.gap).slice(0,3);
  const stats=counts.map((n,g)=>'<span class="g'+g+'"><b>'+n+'</b>'+['Excellents','Bons','Imprécisions','Erreurs'][g]+'</span>').join('');
- const title=(record.won?'Victoire':'Défaite')+' · '+bots[record.level];
+ const title=(record.resigned?'Abandon':record.won?'Victoire':'Défaite')+' · '+bots[record.level];
  dialog(title,'<div class="report"><div class="reportTop"><strong>'+accuracy+' %</strong><span>Précision estimée<br>'+eloLabel(record)+'</span></div>'+
  '<div class="quality">'+stats+'</div><h3>'+(moments.length?'Moments clés':'Aucune erreur majeure détectée')+'</h3>'+
  moments.map(r=>button('turn'+r.i,'<span>'+(r.i+1)+'</span>'+simpleMove(r.actual.a)+'<small class="g'+r.grade+'">'+r.label+' ›</small>','','item')).join('')+
