@@ -30,6 +30,7 @@ function journal(){
  if(data.match?.turns.length)game(data.match,'Partie en cours');
  data.records.forEach((r,i)=>game(r,'Duel '+(data.records.length-i)+' · '+(r.resigned?'Abandon':r.won?'Victoire':'Défaite')));
  if(!data.records.length&&!data.match?.turns.length)rows.push('Aucun duel joué pour le moment.','');
+ journalSieges(rows);
  return rows.join('\n')
 }
 function exportJournal(){

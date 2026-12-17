@@ -109,3 +109,47 @@ for(const file of ['studio','turntable'])vm.runInContext(fs.readFileSync('public
 worker.onmessage({data:true});worker.onmessage({data:false});worker.onmessage({data:true});
 for(let n=0;n<jobs.length;n++)jobs[n]();
 assert.equal(frames.size,160);console.log('Pass: 320 rendered frames for two spinning pawns with worker pause/resume.');
+
+// A challenge may be suspended during a reply while a duel still exists.
+session.clear();local.clear();window.location.href='https://example.test/';
+run=boot();
+run(`
+data.sound=false;data.elo=1590;data.match={level:1,turns:[[67,13]],shown:true};
+data.done['0-2']=true;home();
+assert(main.innerHTML.includes('Bloqué'));
+act('siegeList');act('siegeTab2');act('siegePage32');
+assert(modal.innerHTML.includes('Corps à corps'));
+act('siegePlay33');
+assert.equal(mode,'blocked');assert.equal(s.walls.length,19);
+assert(!main.innerHTML.includes('data-a="undo"')&&!main.innerHTML.includes('data-a="peek"'));
+act('siegeInfo');assert(modal.innerHTML.includes('Cerbère'));act('close');
+submit(49);assert(wait);assert.equal(data.siegeRuns[33][0][1],null);
+`);
+run=boot();
+run(`
+assert(wait&&blocked());events.fn();assert(!wait);
+const old=JSON.stringify(s);
+act('undo');assert.equal(historyTurns.length,1);
+act('menu');act('home');act('siegeList');assert(modal.innerHTML.includes('Reprendre'));
+act('siegePlay0');submit(65);events.fn();
+act('siegeList');act('siegePlay33');assert.equal(JSON.stringify(s),old);
+for(const a of ${JSON.stringify(require('./siege-lines.json')[33].slice(1))}){
+ submit(a);if(wait)events.fn()
+}
+assert(done&&win(s.p[0],0));assert.equal(siegeCount(),1);assert.equal(siegeBest(33),8);
+assert(journal().includes('Corps à corps · Victoire'));
+assert(!data.siegeRuns[33]&&data.siegeRuns[0].length===1);
+act('siegeList');act('siegePlay33');
+for(let j=0;j<20&&!done;j++){submit(path(s,0,true)?.[0]??moves(s.g,...s.p)[0]);if(wait)events.fn()}
+assert(done&&win(s.p[1],1));assert.equal(siegeBest(33),8);
+act('siegeRestart');assert(!done&&!historyTurns.length);submit(49);events.fn();
+act('siegeRetry');act('siegeRestart');assert.equal(data.siegeLog[0].outcome,'restart');
+submit(49);events.fn();act('siegeGiveUp');act('siegeQuit');
+assert.equal(mode,'home');assert.equal(data.siegeLog[0].outcome,'resign');
+assert.equal(data.elo,1590);assert.equal(data.records.length,0);assert(data.done['0-2']);
+assert.equal(JSON.stringify(data.match.turns),'[[67,13]]');assert(data.match.shown);
+const snapshot=localStorage.getItem('sillage2');
+switchGuest();assert.equal(siegeCount(),0);startSiege(33);submit(49);events.fn();home();
+assert.equal(snapshot,localStorage.getItem('sillage2'));switchGuest();assert.equal(siegeCount(),1)
+`);
+console.log('Pass: suspended reply, multi-save, win, loss, retry, resignation, Markdown and guest isolation.');

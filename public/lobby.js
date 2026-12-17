@@ -78,7 +78,7 @@ function home(remember=true){
  const progress=data.practice;
  const resume=progress&&courses[progress.id]&&courses[progress.id][5][progress.v]===progress.setup?button('practiceResume','Reprendre '+(progress.v?'l’exercice '+seriesInfo(progress.id,progress.v).number:'la leçon '+(progress.id+1)),'route','practiceLink'):'';
  const actions='<section class="homeActions">'+go+(duel?button('nav2','Changer d’adversaire','game','practiceLink'):'')+
-  '<div class="homeTiles">'+tile('nav0','Cours',total(0)+' / '+courses.length+' leçons','book','learn')+
+  siegeLaunch()+'<div class="homeTiles">'+tile('nav0','Cours',total(0)+' / '+courses.length+' leçons','book','learn')+
   tile('nav1','Exercices',exerciseCount()+' / '+(sets*courses.length)+' défis','puzzle','train')+
   tile('nav3','Bilan',xp()+' XP','chart','results')+
   tile('themes','Thèmes',themes[data.theme][1],'layers','style')+'</div>'+resume+

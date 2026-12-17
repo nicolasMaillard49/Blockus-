@@ -2,6 +2,14 @@
 
 Jeu de stratégie en français sur une grille de 9 × 9. 44 cours en onze chapitres, 660 exercices en 132 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
 
+## Bloqué
+
+Depuis l’accueil, choisis librement parmi 36 défis contre Cerbère. Chaque position provient d’une suite de coups légaux. Tu arrives entre les tours 8 et 20, avec 8 à 19 murs en place et un trajet plus long que celui de ton adversaire. Gagne la course vers le haut, sans indice ni annulation. Le bouton Position affiche les réserves et les distances hors sauts.
+
+Chaque défi garde sa propre partie en cours et ton meilleur nombre de coups. Le journal Markdown inclut les tentatives. Les duels, les cours et l’Elo restent indépendants. La sauvegarde reste locale au navigateur et le mode invité utilise sa propre session.
+
+Lance `node scripts/blocked.cjs` pour rejouer les ouvertures, les 36 victoires témoins et les 180 parties de contrôle face à cinq stratégies. Les victoires sont des exemples vérifiés contre la défense du jeu, sans garantie de victoire contre toute défense théorique. Les solutions restent dans les tests, hors de la version servie au navigateur.
+
 ## Jouer
 
 Rejoins la ligne verte avant le pion rouge. À chaque tour, déplace ton pion ou pose un mur de deux cases. Les règles complètes et les démonstrations sont accessibles depuis le jeu.

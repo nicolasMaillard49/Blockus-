@@ -65,6 +65,7 @@ function checkpoint(){
  save()
 }
 function restoreSession(){
+ if(data.lastPlay==='blocked'&&data.siegeRuns?.[data.siegeLast])return startSiege(data.siegeLast);
  if(data.lastPlay==='home'||(!data.match?.turns?.length&&!data.practice&&data.lastPlay!=='duel')){id=data.current;return home(false)}
  if(data.match&&(data.lastPlay==='duel'||(!data.lastPlay&&data.match.turns?.length)))return startGame(true);
  const p=data.practice;
@@ -104,7 +105,7 @@ function saveMatch(shown=false){
  data.match=finished?null:{rating:matchRating,shown,turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
 }
 function boardHTML(){
- const duel=mode==='duel';
+ const duel=mode==='duel'||blocked();
  const piece=k=>{
   const label=(k?'Pion adverse':'Ton pion')+' en '+nameOf(s.p[k]);
   const ring=k?'':'<i aria-hidden="true" class="myRing"></i>';
@@ -150,7 +151,7 @@ function boardHTML(){
 }
 function selector(){
  if(done||mode==='review'||(!wallOnly()&&(!s.n[0]||(training()&&kind()!=='race'))))return '';
- const reserve=mode==='duel'?'<span class="reserve" aria-label="'+s.n[0]+' murs restants">'+s.n[0]+'</span>':'';
+ const reserve=mode==='duel'||blocked()?'<span class="reserve" aria-label="'+s.n[0]+(s.n[0]===1?' mur restant':' murs restants')+'">'+s.n[0]+'</span>':'';
  return '<div class="selector">'+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join(reserve)+'</div>'
 }
 function coach(msg,title='Conseil de Milo'){
@@ -158,6 +159,7 @@ function coach(msg,title='Conseil de Milo'){
 }
 let guideOpen=true,assisted=false;
 function gameMenu(){
+ if(blocked())return siegeMenu();
  const active=mode==='duel'&&!done;
  const options=[['home',active?'Accueil · garder la partie':'Accueil','home']];
  if(active)options.push(['resign','Abandonner','flag']);
@@ -207,6 +209,7 @@ function miloTip(){
  button('reveal',training()?'Montrer la solution':'Montrer la suggestion','eye','textBtn'))
 }
 function compactInfo(){
+ if(blocked())return siegePanel();
  const dueling=mode==='duel';
  let title=dueling?'Duel contre '+bots[data.level]:v?seriesInfo(id,v).title:courses[id][0];
  let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1))+' · '+matchRating+' Elo':(v?'Ex. '+seriesInfo(id,v).number+' · '+ranks[seriesInfo(id,v).step]+' · '+(seriesInfo(id,v).step+1)+'/5':'Leçon '+pad(id+1)+' / '+courses.length);
@@ -272,7 +275,7 @@ function submit(a){
  if(wait||done||predicting())return;
  if(iswall(a)&&!place(s,a,0))return toast('Chaque pion doit garder un passage.');
  if(!iswall(a)&&!moves(s.g,s.p[0],s.p[1]).includes(a))return;
- const solo=hint?.a==null&&!hint?.path&&(training()||!data.match?.shown);
+ const solo=hint?.a==null&&!hint?.path&&(training()||blocked()||!data.match?.shown);
  guideOpen=false;
  const t=play(s,a,0);
  if(training()){
@@ -326,11 +329,12 @@ function submit(a){
 }
 function queueReply(h,animate=false,star=false){
  const t=s;
- wait=true;saveMatch();render(animate?h.s:undefined);
+ const persist=blocked()?saveSiege:saveMatch;
+ wait=true;persist();render(animate?h.s:undefined);
  botTimer=setTimeout(()=>{
- const b=rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
+ const b=blocked()?siegeDefense(s):rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
  if(win(s.p[1],1))return finish(false,t);
- saveMatch();moveSound(b,t,1);render(t)
+ persist();moveSound(b,t,1);render(t)
  },star?1120:iswall(h.a)?680:490)
 }
 function settle(won,resigned,level,rival,turns){
@@ -342,8 +346,12 @@ function settle(won,resigned,level,rival,turns){
 function finish(won,before,resigned=false){
  if(resigned)clearMoment();
  finished=true;wait=false;done=true;
- settle(won,resigned,data.level,matchRating,historyTurns.map(h=>[h.a,h.b]));
- saveMatch();if(!won)chime(0);render(before)
+ if(blocked())archiveSiege(won?'win':'loss');
+ else{
+  settle(won,resigned,data.level,matchRating,historyTurns.map(h=>[h.a,h.b]));
+  saveMatch()
+ }
+ if(!won)chime(0);render(before)
 }
 function reveal(){
  if(!hint?.soft)return;modal.close();
@@ -410,6 +418,8 @@ modal.addEventListener('change',e=>{if(e.target.type==='range')chime(1,'test')})
 function act(a){
  if(drag)return;
  if(wait&&!['sound','help','close'].includes(a))return toast('Le bot joue son coup…');
+ if(a.startsWith('siege'))return siegeAction(a);
+ if(blocked()&&['peek','hint','undo','reveal'].includes(a))return;
  if(a.startsWith('guess'))return answerForecast(+a.slice(5));
  if(a==='skipMath')return answerForecast(null);
  if(a==='mathHelp')return mathHelp();
