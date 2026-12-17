@@ -1,10 +1,16 @@
 # Sillage
 
-Jeu de stratégie en français sur une grille de 9 × 9. 36 cours interactifs en neuf chapitres, 432 exercices et trois niveaux de duel contre des bots.
+Jeu de stratégie en français sur une grille de 9 × 9. 40 cours en dix chapitres, 600 exercices en 120 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
 
 ## Jouer
 
 Rejoins la ligne verte avant le pion rouge. À chaque tour, déplace ton pion ou pose un mur de deux cases. Les règles complètes et les démonstrations sont accessibles depuis le jeu.
+
+Dans Exercices, le bouton principal ouvre la première position non validée. Chaque thème présente trois séries, Découverte, Pratique et Défi. La difficulté est relative au thème et à la série. Elle est estimée à partir du trajet, des obstacles, des bifurcations ou du calcul forcé. Touche le nom de l’exercice pour rouvrir sa série. Les anciens identifiants de sauvegarde sont conservés indépendamment de ce nouvel ordre.
+
+Le chapitre 10 propose des finales à calculer contre toutes les réponses du rouge. Dans le dernier thème, le premier coup est obligatoirement une pose de mur. Après ce coup, aucun joueur n’a de mur. Le moteur vérifie une victoire forcée dans le nombre de coups annoncé. Après réussite, ouvre Calcul puis Comparer les défenses.
+
+Le classement local démarre à 1 000 Elo, avec un coefficient de 32 et un plancher à 100. Les niveaux des bots sont indicatifs. Milo ajuste sa force selon le classement et les cinq derniers résultats, entre 400 et 1 900. Seuls les nouveaux duels terminés modifient le score, y compris les parties avec indices. Le bilan permet de revoir chaque tour et de comparer son coup à une suggestion. La précision est une estimation à un coup.
 
 ## Développement
 
@@ -30,4 +36,4 @@ Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou
 
 ## Tests
 
-Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Le générateur déterministe `node scripts/bank.cjs` reconstruit les positions. Préserver les identifiants des exercices publiés lors des évolutions.
+Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.

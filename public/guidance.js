@@ -47,6 +47,12 @@ function miloQuestion(){
  }
  if(historyTurns.length&&kind()==='route')return path(s,0,true).length===1?'Quelle est la condition exacte pour gagner ?':s.g[s.p[0]][0]===-1?'Depuis chaque bout de cet obstacle, combien de virages restent à faire ?':'Compare deux trajets jusqu’à la prochaine ouverture. Combien de pas de côté exigent-ils ?';
  if(kind()==='race'&&!s.n[0])return 'Recompte les tours jusqu’à chaque arrivée. Qui joue en premier à partir de maintenant ?';
+ if(kind()==='force')return historyTurns.length?'Après cette réponse, que se passe-t-il si le rouge cherche à te retarder plutôt qu’à foncer ?':[
+ 'Combien de tours manque-t-il si tu ne rencontres jamais le rouge ?',
+ 'Quel départ offrirait deux rangées au rouge pour le prix d’une ?',
+ 'Si deux routes sont aussi courtes, comment le rouge peut-il perturber chacune ?',
+ 'Une fois le mur posé, où le rouge et toi risquez-vous de vous croiser ?'
+ ][id-36];
  return questions[id]
 }
 function softClue(){
@@ -59,6 +65,7 @@ function softClue(){
 function method(){
  const type=training()?kind():'duel';
  const mine=distance(s,0),other=distance(s,1);
+ if(type==='force')return historyTurns.length?'Repars du nombre de coups restants. Pour chaque départ, garde la réponse du rouge la plus gênante et vérifie ta suite.':courses[id][3];
  if(type==='route'){
   const left=path(s,0,true).length;
   return 'Il reste '+left+' coup'+(left>1?'s':'')+'. Pour chaque départ, compte les pas jusqu’au but. Un saut ne coûte qu’un tour.'

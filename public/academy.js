@@ -1,5 +1,5 @@
 'use strict';
-const sets=12, range=n=>Array.from({length:n},(_,i)=>i);
+const sets=15, range=n=>Array.from({length:n},(_,i)=>i);
 const sections=['Premiers pas','Architecture des murs','Lecture de course','Sorties et détours','Jeu de contact','Labyrinthes','Murs de précision','Initiative et défense','Finales'];
 const trainingRoutes=[
  ['Le premier virage','Un seul départ conserve le trajet minimum. Compare les distances depuis les cases voisines.','Choisis le premier coup en remontant mentalement de la sortie vers le pion.'],
@@ -40,6 +40,14 @@ function demoLine(i){
  const score=t=>iswall(a)?effects(p,t).net:-path(t,0,true).length;
  choices.sort((x,y)=>score(y.t)-score(x.t));
  const alt=choices[0]||actionList(p,0).find(o=>!best.includes(o.a))||{a:best[1]||a};
+ if(i>=36){
+  const limit=p.left;
+  const counter=strongestReply(alt.t,limit-1);
+  const first=play(p,a,0),defense=strongestReply(first,limit-1);
+  return [iswall(alt.a)?alt.a:nameOf(alt.a),courses[i][0],
+   'Le rouge peut répondre en '+nameOf(counter)+'. Tu ne peux alors plus garantir une arrivée en '+limit+' coups. '+courses[i][3],
+   'Même après une défense en '+nameOf(defense)+', il te reste une victoire en '+(limit-1)+' coups au plus. '+courses[i][4]]
+ }
  if(best.includes(alt.a))return [nameOf(alt.a),courses[i][0],'Ce départ est optimal. Compte les changements de colonne sur le trajet indiqué.','Autre départ, même longueur. Compare les ouvertures disponibles après chaque virage.'];
  const explain=b=>{
  const t=play(p,b,0),e=effects(p,t);
@@ -47,3 +55,11 @@ function demoLine(i){
  };
  return [iswall(alt.a)?alt.a:nameOf(alt.a),courses[i][0],explain(alt.a)+' '+courses[i][3],explain(a)+' '+courses[i][4]]
 }
+sections.push('Calcul en profondeur');
+const masterclasses=[
+ ['Provoquer le saut','Compare ta distance au nombre de tours disponibles. Pour gagner un temps, il faut obliger le rouge à devenir un appui.','Choisis une ligne où même la défense la plus lente doit te laisser gagner du terrain. Un départ qui dépend de la coopération du rouge ne suffit pas.'],
+ ['Refuser le tremplin','Avant de choisir une case, déplace mentalement le rouge. Peut-il franchir deux rangées en un tour grâce à toi ?','Une case apparemment rapide peut offrir un saut immédiat. Compte le temps que gagne le rouge avant de comparer tes deux chemins.'],
+ ['Départager deux routes','Deux départs réduisent ta distance. Pour chacun, cherche la réponse qui retarde le plus ton arrivée.','À distance égale, le contact change la course. Une route est sûre seulement si tu gardes une suite gagnante contre toutes les réponses.'],
+ ['Le dernier rempart','Commence par poser ton dernier mur. Le rouge n’a plus de mur. Compare les sorties restantes et prévois le premier contact.','Un détour peut donner un tremplin au rouge. Vérifie la course après la pose pour chaque sortie, en comptant aussi le tour de construction.']
+];
+for(const [title,tip,summary] of masterclasses)courses.push([title,'force','Gagne en {limit} coups ou moins contre la meilleure défense.',tip,summary,[]]);

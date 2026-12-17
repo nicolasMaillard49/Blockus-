@@ -1,6 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm');
-vm.runInThisContext(['engine','lessons','academy'].map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n'));
-let seed=789255;
+const extend=process.argv.includes('--extend');
+const files=['engine','lessons','academy'];
+if(extend)files.push('positions');
+vm.runInThisContext(files.map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n'));
+// Freeze the original 12 exercises before the extension pass.
+courses.length=36;const limit=extend?sets:12;let seed=extend?21527:789255;
 const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)},pick=a=>a[rnd(a.length)];
 const pack=t=>[...t.p.map(nameOf),...t.walls].join(' ');
 function addWalls(t,n){
@@ -13,8 +17,9 @@ function addWalls(t,n){
  return t
 }
 const seen=new Set(),identity=t=>[...t.p,...t.walls.slice().sort()].join(',');
+if(extend)for(let i=0;i<36;i++)for(let j=0;j<=12;j++)seen.add(identity(position(i,j)));
 function add(i,t){
- if(courses[i][5].length>=sets+1||seen.has(identity(t)))return;
+ if(courses[i][5].length>=limit+1||seen.has(identity(t)))return;
  courses[i][5].push(pack(t));seen.add(identity(t))
 }
 function shifted(i){
@@ -49,7 +54,7 @@ function routeOK(t,depth=0){
 }
 for(let i=0;i<12;i++){
  for(let j=0;j<3;j++)seen.add(identity(position(i,j)));
- for(let tries=0;courses[i][5].length<=sets&&tries<2000;tries++){
+ for(let tries=0;courses[i][5].length<=limit&&tries<2000;tries++){
  const t=shifted(i);if(!t||!path(t,0,true)||!path(t,1,true))continue;
  const sol=solutions(t,i),a=sol[0];if(a==null)continue;
  if(i<2&&(!routeOK(t)||path(t,0,true).length<4))continue;
@@ -67,7 +72,7 @@ for(let i=0;i<12;i++){
  add(i,t)
  }
 }
-for(let tries=0;tries<45000&&courses.slice(12).some(c=>c[5].length<=sets);tries++){
+for(let tries=0;tries<45000&&courses.slice(12).some(c=>c[5].length<=limit);tries++){
  let p=9+rnd(72),q=rnd(72);
  if(tries%6===0){p=9+rnd(9);q=p-9}
  if(p===q)continue;
@@ -90,12 +95,12 @@ for(let tries=0;tries<45000&&courses.slice(12).some(c=>c[5].length<=sets);tries+
  r.length>=11&&r.length<=17,
  sol.length>=2&&r.length>=5
  ];
- for(let j=0;j<12;j++)if(eligible[j]&&courses[12+j][5].length<=sets&&routeOK(t))add(12+j,t);
- if(courses.slice(24).every(c=>c[5].length>sets))continue;
+ for(let j=0;j<12;j++)if(eligible[j]&&courses[12+j][5].length<=limit&&routeOK(t))add(12+j,t);
+ if(courses.slice(24).every(c=>c[5].length>limit))continue;
  const z={...t,n:[1,0]};
- if(e===d+1&&d>2&&courses[32][5].length<=sets&&raceOK(z,32))add(32,z);
- if(e===d&&d>row(p)&&courses[33][5].length<=sets&&raceOK(z,33))add(33,z);
- if(tries>1800&&e>1&&d<=e&&courses[24][5].length>sets&&courses[28][5].length>sets)continue;
+ if(e===d+1&&d>2&&courses[32][5].length<=limit&&raceOK(z,32))add(32,z);
+ if(e===d&&d>row(p)&&courses[33][5].length<=limit&&raceOK(z,33))add(33,z);
+ if(tries>1800&&e>1&&d<=e&&courses[24][5].length>limit&&courses[28][5].length>limit)continue;
  const choices=actionList(z,0).filter(o=>iswall(o.a)).map(o=>({...o,...effects(z,o.t)})).sort((a,b)=>b.net-a.net);
  const best=choices[0],pure=choices.filter(o=>!o.me),w=pure[0];
  if(!w||!best)continue;
@@ -107,11 +112,13 @@ for(let tries=0;tries<45000&&courses.slice(12).some(c=>c[5].length<=sets);tries+
  if(tied.every(o=>{const b=index(o.a.slice(1));return ![b,b+1,b+9,b+10].includes(q)}))add(27,z);
  if(e===1)add(30,z);
  if(choices.some(o=>o.opp>=w.opp&&o.me>0))add(31,z);
- if(d-e===1&&courses[34][5].length<=sets&&raceOK(z,34))add(34,z);
- if(d-e>=2&&w.net>d-e&&courses[35][5].length<=sets&&raceOK(z,35))add(35,z)
+ if(d-e===1&&courses[34][5].length<=limit&&raceOK(z,34))add(34,z);
+ if(d-e>=2&&w.net>d-e&&courses[35][5].length<=limit&&raceOK(z,35))add(35,z)
  }
  if(best.me>0&&best.net>=2&&best.net>w.net)add(28,z);
  if(best.net>=3)add(29,z);
 }
 console.log(courses.map(c=>c[5].length).join(' '));
-fs.writeFileSync('public/positions.js','const positions='+JSON.stringify(courses.map(c=>c[5]))+';\npositions.forEach((list,i)=>courses[i][5]=list);\n')
+if(courses.some(c=>c[5].length!==limit+1))throw Error('Missing exercises');
+if(extend)fs.writeFileSync('public/extension.js','const extras='+JSON.stringify(courses.map(c=>c[5].slice(13)))+';\nextras.forEach((list,i)=>courses[i][5].push(...list));\n')
+else fs.writeFileSync('public/positions.js','const positions='+JSON.stringify(courses.map(c=>c[5]))+';\npositions.forEach((list,i)=>courses[i][5]=list);\n')

@@ -62,16 +62,16 @@ for(const i of range(courses.length)){
   assert(done);act('summary');assert(!modal.innerHTML.includes('undefined'));
  }
 }
-assert.equal(exerciseCount(),432);assert.equal(total(0),36);
-assert.equal(xp(),468*20+(data.records[0].won?30:5));
-assert(journal().includes('432 exercices sur 432'));assert(journal().includes('Exercice 12'));
+assert.equal(exerciseCount(),600);assert.equal(total(0),40);
+assert.equal(xp(),640*20+(data.records[0].won?30:5));
+assert(journal().includes('600 exercices sur 600'));assert(journal().includes('Exercice 12'));
 lesson(2,7);submit(moves(s.g,...s.p).find(a=>!solutions(s,id).includes(a)));
 stats();assert(modal.innerHTML.includes('study2-7'));
 lesson(2,7);submit(solutions(s,id)[0]);stats();assert(!modal.innerHTML.includes('study2-7'));
 const box={left:0,top:0,width:360,height:360};
 for(const w of allWalls){const j=index(w.slice(1));assert.equal(locateWall(box,40*(fileOf(j)+1),40*(row(j)+1),w[0]),w)}
 assert.equal(locateWall(box,-1,50,'h'),null);
-console.log('Pass: saved duel, undo, replay, 7 themes, 468 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
+console.log('Pass: saved duel, undo, replay, 7 themes, 640 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
 `,context)
 vm.runInContext(`
 const hashes=new Set();
@@ -154,4 +154,80 @@ for(const orientation of ['h','v']){
  fire('pointercancel',160,160+dy);assert.equal(drag,null);assert.equal(s.walls.length,0);
 }
 console.log('Pass: simulated touch drags, matching release, outside release, pointer cancellation.');
+`,context)
+vm.runInContext(`
+const allDone=data.done;
+data.done={};
+for(let i=0;i<40;i++)data.done[key(i,0)]=true;
+assert.equal(total(0),40);assert.equal(exerciseCount(),0);
+catalog(true);assert(modal.innerHTML.includes('Commencer · Exercice 1'));
+for(let i=0;i<600;i++){
+ const j=nextExercise();assert.equal(seriesInfo(...j).number,i+1);
+ data.done[key(...j)]=true
+}
+assert.equal(nextExercise(),null);
+delete data.done[key(14,3)];
+act('continue');assert.equal(id,14);assert.equal(v,3);
+data.done=allDone;
+assert.equal(eloResult(1000,1000,true).delta,16);
+assert.equal(eloResult(1000,1000,false).delta,-16);
+assert(eloResult(1000,1600,true).delta>16);
+assert(eloResult(1000,600,false).delta< -16);
+const currentRating=data.elo;
+assert.equal(currentRating,data.records[0].elo.after);
+act('replay0');assert(modal.innerHTML.includes('Précision estimée'));
+for(let i=0;i<historyTurns.length;i++){
+ act('turn'+i);assert.equal(review,i);
+ const report=reviewTurn(historyTurns[i]);
+ assert(report.grade>=0&&report.grade<=3);
+ if(report.grade){act('better');assert.equal(hint.a,report.best.a)}
+ if(historyTurns[i].b!=null){
+  act('reply');assert(showReply);assert.deepEqual(s,play(report.actual.t,historyTurns[i].b,1))
+ }
+ act('overview')
+}
+assert.equal(data.elo,currentRating);
+data.records.unshift({level:0,turns:[[67,13]],won:false});
+act('replay0');assert(!modal.innerHTML.includes('undefined'));assert.equal(data.elo,currentRating);
+const savedRecords=data.records;data.records=[];
+const target=adaptiveRating();data.records=[{won:true},{won:true}];assert(adaptiveRating()>target);
+data.records=[{won:false},{won:false}];assert(adaptiveRating()<target);data.records=savedRecords;
+assert.equal(roster.length,13);
+for(const n of [...ordered,adaptive]){
+ setup(n);assert(modal.innerHTML.includes(bots[n]));
+ for(const pos of [state(),state('d4','e4','he6 vb4'),state('a7','e2','',[0,0])]){
+  const a=rivalMove(pos,n,rating(n));
+  assert(actionList(pos,1).some(o=>o.a===a));
+  if(pos.p[1]===index('e2'))assert.equal(a,index('e1'))
+ }
+}
+ladder();assert(modal.innerHTML.includes('Rang '));
+console.log('Pass: sequential 600 exercises, saved Elo, 13 rivals, adaptive difficulty, review and legacy replays.')
+`,context)
+vm.runInContext(`
+for(let i=0;i<40;i++)for(let pack=0;pack<3;pack++){
+ act('pack'+i+'-'+pack);
+ assert.equal((modal.innerHTML.match(/exerciseItem/g)||[]).length,5);
+ assert(modal.innerHTML.includes('Facile')&&modal.innerHTML.includes('Expert'))
+}
+for(let i=36;i<40;i++)for(let j=0;j<=15;j++){
+ lesson(i,j);
+ let count=0;
+ while(!done&&count++<15){
+  const a=solutions(s,i)[0];
+  submit(a);
+  if(count===1){
+   const check=JSON.stringify(s);
+   data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
+   assert.equal(JSON.stringify(s),check)
+  }
+ }
+ assert(done);act('summary');assert(modal.innerHTML.includes('Comparer les défenses'));
+ for(let k=0;k<historyTurns.length-1;k++){
+  act('branch'+k);
+  assert(!/NaN|undefined|Infinity/.test(modal.innerHTML));
+  assert(modal.innerHTML.includes('class="used"'))
+ }
+}
+console.log('Pass: 120 series, all advanced checkpoints and defensive branch comparisons.');
 `,context)

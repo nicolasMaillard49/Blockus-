@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q),main=$('main'),modal=$('dialog');
-const initial={theme:0,volume:55,motion:true,log:{},hints:{},done:{},miss:{},records:[],sound:true,coords:true,current:0,level:1,assist:true,match:null};
+const initial={elo:1000,theme:0,volume:55,motion:true,log:{},hints:{},done:{},miss:{},records:[],sound:true,coords:true,current:0,level:1,assist:true,match:null};
 let data;
 try{data={...initial,...JSON.parse(localStorage.getItem('sillage2'))}}catch{data={...initial}}
 let persistent=true;
@@ -9,7 +9,7 @@ const xp=()=>Object.keys(data.done).length*20+data.records.reduce((n,r)=>n+(r.wo
 const pad=n=>String(n).padStart(2,'0');
 const key=(i,v)=>i+'-'+v;
 const total=v=>courses.filter((_,i)=>data.done[key(i,v)]).length;
-const bots=['Pixel','Nova','Orion'],levels=['Débutant','Intermédiaire','Avancé'];
+
 const button=(a,label,ic='',cls='',title='')=>`<button data-a="${a}" class="${cls}" ${title?'aria-label="'+title+'" title="'+title+'"':''}>${ic?icon(ic):''}${label}</button>`;
 let timer;
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').className='show';timer=setTimeout(()=>$('#toast').className='',2600)}
@@ -50,7 +50,7 @@ function rules(n=0){
 }
 let page=0,mode='lesson',id=0,v=0,s,historyTurns=[],ori='p',hint=null,feedback='',bad=false,done=false,bonus=0,botTimer,wait=false,finished=false,review=-1,viewBetter=false,record=null;
 const kind=()=>courses[id][1],training=()=>mode==='lesson'||mode==='exercise';
-const wallOnly=()=>training()&&['wall','net','block'].includes(kind());
+const wallOnly=()=>training()&&(['wall','net','block'].includes(kind())||(kind()==='force'&&s?.n[0]>0));
 function resetInput(){
  hint=null;feedback='';bad=false;ori=wallOnly()?([7,25].includes(id)?'v':'h'):'p'
 }
@@ -76,7 +76,7 @@ function restoreSession(){
  for(const a of p.moves){
   if(!solutions(s,id).includes(a))return lesson(id,v);
   const h={s,a};historyTurns.push(h);s=play(s,a,0);
-  if(kind()==='race'&&!win(s.p[0],0)){h.b=path(s,1,true)[0];s=step(s,h.b,1)}
+  if(['race','force'].includes(kind())&&!win(s.p[0],0)){h.b=defensiveReply(s);s=withReply(s,h.b)}
  }
  assisted=p.assisted;guideOpen=!historyTurns.length;done=false;bonus=0;
  resetInput();render()
@@ -89,6 +89,7 @@ function startGame(resume=false){
  stop();page=2;mode='duel';done=false;finished=false;record=null;
  const match=resume&&data.match;
  if(match)data.level=match.level;
+ matchRating=match?.rating??rating(data.level);
  historyTurns=match?restore(match.turns):[];
  const last=historyTurns.at(-1);
  s=last?play(last.s,last.a,0):state();
@@ -98,14 +99,14 @@ function startGame(resume=false){
 }
 function saveMatch(){
  data.lastPlay=finished?'practice':'duel';
- data.match=finished?null:{turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
+ data.match=finished?null:{rating:matchRating,turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
 }
 function boardHTML(){
  const lessons=training()||mode==='demo',duel=mode==='duel';
  const turn=(k)=>{
  const name=k?(lessons?'Adversaire':bots[data.level]):'Toi';
  const n=distance(s,k);
- return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||kind()==='race'?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
+ return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||['race','force'].includes(kind())?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
  };
  const active=ori==='p'&&!wait&&!done&&mode!=='review',legal=active?moves(s.g,s.p[0],s.p[1]):[];
  let cells='',bars='',dots='',coords='',trace='';
@@ -113,7 +114,7 @@ function boardHTML(){
  for(let i=0;i<81;i++){
  const r=row(i),c=fileOf(i),k=s.p.indexOf(i),spot=legal.includes(i),goal=r===0?'topline':r===8?'bottomline':'';
  const pos='style="--c:'+c+';--r:'+r+'"';
- const light=hint?.a===i,ghost=mode==='review'&&!viewBetter&&historyTurns[review]?.a===i;
+ const light=hint?.a===i,ghost=mode==='review'&&!showReply&&!viewBetter&&historyTurns[review]?.a===i;
  const tag=spot?'button':'div';
  cells+=`<${tag} ${pos} class="cell ${goal} ${spot?'legal':''} ${light?'light':''} ${ghost?'ghost':''} ${marks.includes(i)?'route':''}" ${spot?'aria-label="Aller en '+nameOf(i)+'" data-a="move'+i+'"':''}>${k>=0?modelHTML(data.theme,k):spot?'<span class="dot"></span>':goal?'<svg aria-hidden="true" class="chev" viewBox="0 0 20 12"><path d="M3 9 10 3 17 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</${tag}>`;
  if(data.coords){
@@ -131,13 +132,17 @@ function boardHTML(){
  }
  const prev=historyTurns.at(-1);
  s.walls.forEach(w=>bar(w,duel&&prev?.b===w?'recent':''));
- if(mode==='review'&&!viewBetter)bar(historyTurns[review].a,'played');
+ if(mode==='review'&&!showReply&&!viewBetter)bar(historyTurns[review].a,'played');
  if(ori!=='p'&&!done&&!wait&&mode!=='review'){
  for(let i of anchors){
  let w=ori+nameOf(i);if(!fits(s,w))continue;
  dots+=`<button aria-label="${desc(w)}" data-a="anchor${w}" class="anchor" style="--c:${fileOf(i)};--r:${row(i)}"></button>`
  }}
  bar(hint?.a,'suggest');
+ if(mode==='review'&&!showReply){
+  const turn=historyTurns[review];
+  trace+=replayArrow(s.p[0],viewBetter?hint.a:turn.a,viewBetter?'#65ffc5':'#ffd479')
+ }
  return `<section class="arena">${turn(1)}<div class="board"><div class="grid ${ori!=='p'&&!done&&!wait?'wallMode':''}">${cells}${bars}${dots}${coords}${trace}</div></div>${turn(0)}</section>`
 }
 function selector(){
@@ -158,6 +163,7 @@ function gameMenu(){
 }
 function objective(){
  const start=position(id,v);
+ if(kind()==='force')return s.left===1?'Termine en un coup.':(s.n[0]?'Pose ton mur, puis gagne':'Gagne')+' en '+s.left+' coup'+(s.left>1?'s':'')+' maximum, même contre la meilleure défense.';
  let goal=courses[id][2];
  if(goal.includes('{gain}'))goal=goal.replace('{gain}',effects(start,play(start,solutions(start,id)[0],0)).net);
  return goal.replace('{steps} coups',path(start,0,true).length===1?'1 coup':path(start,0,true).length+' coups')
@@ -185,15 +191,15 @@ function miloTip(){
 }
 function compactInfo(){
  const dueling=mode==='duel';
- let title=dueling?'Duel contre '+bots[data.level]:courses[id][0];
- let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1)):(v?'Exercice '+pad(v)+' · '+pad(id+1):'Leçon '+pad(id+1)+' / '+courses.length);
+ let title=dueling?'Duel contre '+bots[data.level]:v?seriesInfo(id,v).title:courses[id][0];
+ let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1))+' · '+matchRating+' Elo':(v?'Ex. '+seriesInfo(id,v).number+' · '+ranks[seriesInfo(id,v).step]+' · '+(seriesInfo(id,v).step+1)+'/5':'Leçon '+pad(id+1)+' / '+courses.length);
  const bar='<div class="toolbar">'+button('menu','','list','tool','Menu')+button(dueling?'detail':'list','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div>';
  if(done){
   const won=dueling&&win(s.p[0],0);
-  const label=dueling?(won?'Victoire !':'Défaite'):(v?'Exercice réussi':'Leçon réussie');
-  const extra=dueling?(won?30:5):bonus;
-  const next=dueling?'Analyser':v===sets&&id===courses.length-1?'Mon bilan':!v&&id===courses.length-1?'Exercices':v?'Exercice suivant':'Leçon suivante';
-  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary','Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
+  const label=dueling?(won?'Victoire':'Défaite')+' · '+eloLabel(record):(v?'Exercice réussi':'Leçon réussie');
+  const extra=dueling?0:bonus;
+  const next=dueling?'Analyser':v&&!nextExercise()?'Mon bilan':!v&&id===courses.length-1?'Exercices':v?(seriesInfo(id,v).step===4?'Série suivante':'Exercice suivant'):'Leçon suivante';
+  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary',!dueling&&kind()==='force'?'Calcul':'Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
  }
  let message='',action='detail',tone='';
  if(bad){message=feedback;tone='error'}
@@ -209,7 +215,7 @@ function compactInfo(){
 }
 function recap(){
  const dueling=mode==='duel';
- dialog(dueling?'Fin du duel':'À retenir',dueling?'<p>'+historyTurns.length+' tours contre '+bots[data.level]+'. Revois tes décisions coup par coup.</p>':'<p>'+feedback+'</p>'+coach(courses[id][4],'Conseil de Milo')+button(v?'course':'variant',v?'Revoir le cours':'Travailler ce motif',v?'book':'puzzle','textBtn')+button('close','Compris','check','primary'))
+ dialog(dueling?'Fin du duel':'À retenir',dueling?'<p>'+historyTurns.length+' tours contre '+bots[data.level]+'. Revois tes décisions coup par coup.</p>':'<p>'+feedback+'</p>'+coach(courses[id][4],'Conseil de Milo')+button(v?'course':'variant',v?'Revoir le cours':'Travailler ce motif',v?'book':'puzzle','textBtn')+(kind()==='force'&&historyTurns.length>1?button('branch0','Comparer les défenses','layers','secondary'):'')+button('close','Compris','check','primary'))
 }
 function render(before){
  abortDrag();
@@ -226,16 +232,6 @@ function readView(title,sub,brief,text,buttons){
  readText=text;head();main.className='focus';
  main.innerHTML=boardHTML()+'<section class="panel"><div class="toolbar">'+button('menu','','list','tool','Menu')+button('explain','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div><div class="dock reading"><div class="caption">'+button('explain','<span>'+brief+'</span>','bulb','brief')+'</div><div class="finishbuttons">'+buttons+'</div></div></section>';
  drawModels(main);refreshScene()
-}
-function analyse(turn=0){
- stop();mode='review';review=turn;page=3;s=historyTurns[review].s;resetInput();done=true;
- const a=historyTurns[review].a,list=ranked(s,0),better=list[0],same=better.score-list.find(o=>o.a===a).score<.05;
- const show=viewBetter&&!same?better.a:a;
- hint=viewBetter?{a:show}:null;
- const change=compare(s,play(s,show,0));
- const brief=(viewBetter&&!same?'Suggestion':'Ton coup')+' · '+desc(show)+'. '+change;
- readView(same?'Bon choix':better.score===100?'Victoire possible':'Autre piste','Analyse · '+(review+1)+' / '+historyTurns.length,brief,brief+' '+(same?'Ton coup figure parmi les mieux évalués.':'Milo propose '+desc(better.a)+'. '+compare(s,better.t))+' L’estimation à un tour tient compte des sauts immédiats et du coût des murs.',
- (review?button('prev','Retour','','tool'):'')+(!same?button('better',viewBetter?'Ton coup':'Suggestion','eye','tool'):'')+button('following',review===historyTurns.length-1?'Bilan':'Suite','','primary'))
 }
 function wrong(message){
  feedback=message;bad=true;hint=null;assisted=true;
@@ -266,22 +262,27 @@ function submit(a){
  msg=n==null?'Cette case te coupe la route.':'Par '+nameOf(a)+', il faudrait '+(1+n)+' coups au lieu de '+path(s,0,true).length+'. Cherche un passage plus direct.'
  }else if(type==='jump')msg='Ce pas ne franchit pas le pion. La case de réception est-elle libre ?';
  else if(type==='flank')msg=row(a)<row(s.p[0])?'De ce côté, tu as encore '+distance(t,0)+' pas à faire. Compare avec l’autre diagonale.':'Que permet la règle du saut quand un mur bloque la réception ?';
+ else if(type==='force'){
+  const counter=strongestReply(t,s.left-1);
+  msg=win(counter,1)?'Le rouge peut finir tout de suite. Cherche ce qui rend ce dernier pas possible.':'Le rouge peut répondre en '+nameOf(counter)+'. Tu ne peux alors plus garantir la victoire dans le délai. '+courses[id][3]
+ }
  else if(type==='race')msg=!s.n[0]?'Il te reste '+distance(t,0)+' pas après ce coup. Compare avec ta distance actuelle.':distance(s,0)>distance(s,1)?'Le rouge est devant. '+(iswall(a)?'Ce mur lui ajoute '+e.opp+' pas et t’en ajoute '+e.me+'. Il faut un meilleur écart.':'Si chacun avance à chaque tour, qui atteindra le but en premier ?'):'Chaque détour ou mur coûte un tour. Qui a le temps de le perdre ?';
  else if(type==='block'&&distance(t,1)===1)msg='Le rouge peut encore gagner au prochain tour. Coupe son dernier pas.';
  else msg='Ce mur ajoute '+e.opp+' pas au rouge et '+e.me+' à ton trajet. '+(type==='net'?'Gain net de '+e.net+'. Quel autre obstacle pourrait amplifier le détour ?':([7,25].includes(id)&&a[0]!=='v'||id===24&&a[0]!=='h')?'Vérifie l’orientation demandée.':e.me?'Ton propre trajet doit rester intact.':'Combien de sorties lui reste-t-il ?');
  return wrong(msg)
  }
  const prev=s;historyTurns.push({s,a});s=t;resetInput();
- if(type==='race'&&!win(s.p[0],0)){
- const b=path(s,1,true)[0];historyTurns.at(-1).b=b;s=step(s,b,1);
+ if(['race','force'].includes(type)&&!win(s.p[0],0)){
+ const b=defensiveReply(s);historyTurns.at(-1).b=b;s=withReply(s,b);
  }
- done=!['route','race'].includes(type)||win(s.p[0],0);
+ done=!['route','race','force'].includes(type)||win(s.p[0],0);
  if(done){
  const k=key(id,v);bonus=data.done[k]?0:20;data.log[k]={mastered:!assisted||!!data.log[k]?.mastered,first:data.log[k]?.first||Date.now(),count:(data.log[k]?.count||Number(!!data.done[k]))+1};
  data.done[k]=true;
- feedback=type==='route'?'Tu as atteint la ligne en '+historyTurns.length+(historyTurns.length===1?' coup':' coups')+', sans détour inutile.':type==='race'?'Tu as franchi la ligne en premier en '+historyTurns.length+' tours.':iswall(a)?'Le rouge fait '+e.opp+' pas de plus. '+(e.me?'Ton détour coûte '+e.me+' pas. ':'Ton trajet reste intact. ')+compare(prev,t):'De '+nameOf(prev.p[0])+' à '+nameOf(a)+' en un seul coup. '+(type==='jump'?'Tu as gagné un temps grâce au saut.':'Tu as choisi une sortie latérale qui réduit le trajet.');
+ feedback=type==='route'?'Tu as atteint la ligne en '+historyTurns.length+(historyTurns.length===1?' coup':' coups')+', sans détour inutile.':['race','force'].includes(type)?'Tu as franchi la ligne en premier en '+historyTurns.length+' tours.':iswall(a)?'Le rouge fait '+e.opp+' pas de plus. '+(e.me?'Ton détour coûte '+e.me+' pas. ':'Ton trajet reste intact. ')+compare(prev,t):'De '+nameOf(prev.p[0])+' à '+nameOf(a)+' en un seul coup. '+(type==='jump'?'Tu as gagné un temps grâce au saut.':'Tu as choisi une sortie latérale qui réduit le trajet.');
  if(iswall(a))hint={path:path(s,1),k:1};
- }else if(type==='route')feedback=nextStep();
+ }else if(type==='force'){feedback='Le rouge répond en '+nameOf(s.p[1])+'. '+objective();guideOpen=true}
+ else if(type==='route')feedback=nextStep();
  else feedback=(iswall(a)?'Le mur lui ajoute '+e.opp+' pas. ':'')+'Le rouge avance en '+nameOf(s.p[1])+'. Il te reste '+distance(s,0)+' pas, contre '+distance(s,1)+' pour lui.';
  checkpoint();if(done)chime(2);else moveSound(a,prev,0);render(prev);return
  }
@@ -293,14 +294,15 @@ function queueReply(h,animate=false){
  const t=s;
  wait=true;saveMatch();render(animate?h.s:undefined);
  botTimer=setTimeout(()=>{
- const b=choose(s,1,data.level);h.b=b;s=play(s,b,1);wait=false;
+ const b=rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
  if(win(s.p[1],1))return finish(false,t);
  saveMatch();moveSound(b,t,1);render(t)
  },480)
 }
 function finish(won,before){
  finished=true;wait=false;done=true;
- record={won,at:Date.now(),level:data.level,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),turns:historyTurns.map(h=>[h.a,h.b])};
+ const elo=eloResult(data.elo,matchRating,won);data.elo=elo.after;
+ record={won,elo,at:Date.now(),level:data.level,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),turns:historyTurns.map(h=>[h.a,h.b])};
  data.records.unshift(record);saveMatch();chime(won?2:0);render(before)
 }
 function reveal(){
@@ -315,24 +317,28 @@ function reveal(){
  render()
 }
 const exerciseCount=()=>range(sets).reduce((sum,i)=>sum+total(i+1),0);
-const firstOpen=i=>range(sets).map(j=>j+1).find(j=>!data.done[key(i,j)])||1;
-function catalog(ex,group=Math.floor(id/4)){
+const firstOpen=i=>seriesOrder[i].find(j=>!data.done[key(i,j)])||seriesOrder[i][0];
+function nextExercise(start=0){
+ const count=courses.length*sets;
+ for(let stepNo=0;stepNo<count;stepNo++){
+  const n=(start+stepNo)%count,i=Math.floor(n/sets),j=seriesOrder[i][n%sets];
+  if(!data.done[key(i,j)])return [i,j]
+ }
+ return null
+}
+function catalog(ex,group){
+ const next=ex&&nextExercise();
+ group??=Math.floor((ex?(next?.[0]??0):id)/4);
+ const progress=next?seriesInfo(...next).number:0;
+ const resume=ex?button('continue',next?(exerciseCount()?'Continuer':'Commencer')+' · Exercice '+progress:'Revoir le premier exercice','play','primary')+
+ '<p class="note">40 thèmes · 3 séries de 5 par thème. Choisis un thème pour voir les exercices du niveau facile au niveau expert.</p>':'';
  const title=ex?'Exercices · '+exerciseCount()+'/'+courses.length*sets:'Cours · '+total(0)+'/'+courses.length;
  const items=courses.slice(group*4,group*4+4).map(([name],x)=>{
  const i=group*4+x,solved=range(sets).filter(j=>data.done[key(i,j+1)]).length;
- return button(ex?'variants'+i:'study'+i+'-0','<span>'+pad(i+1)+'</span>'+name+(ex?'<small>'+solved+'/'+sets+'</small>':data.done[key(i,0)]?icon('check'):''),'',id===i?'item current':'item')
+ return button(ex?'variants'+i:'study'+i+'-0','<span>'+pad(i+1)+'</span>'+name+(ex?'<small>'+solved+'/'+sets+' ›</small>':data.done[key(i,0)]?icon('check'):''),'',id===i?'item current':'item')
  }).join('');
  const pages=sections.map((name,j)=>button((ex?'tasks':'units')+j,j+1,'',j===group?'current':'',name)).join('');
- dialog(title,'<div class="chapters">'+pages+'</div><h3>'+sections[group]+'</h3>'+items+button(ex?'random':'nav1',ex?'Exercice au hasard':'Tous les exercices','puzzle','textBtn'))
-}
-function variants(i){
- dialog(courses[i][0],'<p>Choisis une position à résoudre.</p><div class="matrix">'+range(sets).map(j=>button('study'+i+'-'+(j+1),pad(j+1),data.done[key(i,j+1)]?'check':'',data.done[key(i,j+1)]?'passed':'')).join('')+'</div>'+button('study'+i+'-0','Revoir la leçon','book','secondary')+button('tasks'+Math.floor(i/4),'Autres motifs','puzzle','textBtn'))
-}
-let pickLevel=0;
-function setup(n=data.level){
- pickLevel=n;
- dialog('Choisis ton adversaire',(data.match?button('resume','Reprendre contre '+bots[data.match.level]+' · Tour '+(data.match.turns.length+1),'play','primary'):'')+
- '<div class="bots">'+bots.map((name,i)=>button('level'+i,milo(['#67f6cf','#ffc35f','#ff8186'][i])+'<strong>'+name+'</strong><span>'+levels[i]+'</span>','','bot '+(i===n?'pickedBot':''))).join('')+'</div><p>'+['Pixel avance souvent tout droit et laisse parfois passer une occasion.','Nova compare les trajets et bloque quand le détour est rentable.','Orion examine plusieurs coups et anticipe ta meilleure réponse immédiate.'][n]+'</p>'+toggle('assistGame','Indices en duel',data.assist)+button('new',data.match?'Nouvelle partie':'Lancer le duel','game','primary'))
+ dialog(title,resume+'<div class="chapters">'+pages+'</div><h3>'+sections[group]+'</h3>'+items+button(ex?'random':'nav1',ex?'Exercice au hasard':'Tous les exercices','puzzle','textBtn'))
 }
 function toggle(k,l,on){return button(k,l+'<i class="switch '+(on?'on':'')+'"></i>','','toggle')}
 function stats(){
@@ -341,13 +347,14 @@ function stats(){
  .filter(([i,j,n])=>n&&!data.log[key(i,j)]?.mastered)
  .sort((a,b)=>b[2]-a[2]);
  dialog('Bilan · '+xp()+' XP','<div class="numbers">'+[total(0)+'/'+courses.length,exerciseCount()+'/'+courses.length*sets,score+'/'+data.records.length].map((n,i)=>'<div><strong>'+n+'</strong>'+['Leçons','Exercices','Victoires'][i]+'</div>').join('')+'</div>'+
+ button('ladder','Classement · '+data.elo+' Elo','star','secondary')+
  button('archive0','Historique des duels','chart','secondary')+
- '<h3>À retravailler</h3>'+(trouble.length?trouble.slice(0,3).map(([i,j,n])=>button('study'+i+'-'+j,courses[i][0]+'<small>'+(j?'Ex. '+pad(j):'Cours')+' · '+n+' erreur'+(n>1?'s':'')+'</small>','puzzle','item')).join(''):'<p>Les positions où tu fais une erreur restent ici jusqu’à une réussite sans aide.</p>')+
+ '<h3>À retravailler</h3>'+(trouble.length?trouble.slice(0,3).map(([i,j,n])=>button('study'+i+'-'+j,courses[i][0]+'<small>'+(j?'Ex. '+seriesInfo(i,j).number:'Cours')+' · '+n+' erreur'+(n>1?'s':'')+'</small>','puzzle','item')).join(''):'<p>Les positions où tu fais une erreur restent ici jusqu’à une réussite sans aide.</p>')+
  button('journal','Exporter mon historique (.md)','book','textBtn')+
  '<p class="note">'+(persistent?'Sauvegarde automatique sur ce navigateur. La partie reprend au dernier coup.':'Stockage indisponible. Progression limitée à cette session.')+'</p>')
 }
 function archive(j){
- const items=data.records.slice(j,j+4).map((r,i)=>button('replay'+(i+j),'<b class="'+(r.won?'victory':'defeat')+'">'+(r.won?'Victoire':'Défaite')+'</b> '+bots[r.level]+' <small>'+r.date+' · '+r.turns.length+' tours</small>','chart','item')).join('');
+ const items=data.records.slice(j,j+4).map((r,i)=>button('replay'+(i+j),'<b class="'+(r.won?'victory':'defeat')+'">'+(r.won?'Victoire':'Défaite')+'</b> '+bots[r.level]+(r.elo?' ('+signed(r.elo.delta)+')':'')+' <small>'+r.date+' · '+r.turns.length+' tours</small>','chart','item')).join('');
  dialog('Mes duels',items?'<p>Touche une partie pour revoir tes coups.</p>'+items+'<div class="actions">'+(j?button('archive'+(j-4),'Plus récents','','secondary'):'')+(j+4<data.records.length?button('archive'+(j+4),'Plus anciens','','secondary'):'')+'</div>':'<p>Termine un duel pour analyser tes coups.</p>'+button('nav2','Jouer un duel','game','primary'))
 }
 function settings(){
@@ -362,15 +369,19 @@ modal.addEventListener('change',e=>{if(e.target.type==='range')chime(1,'test')})
 function act(a){
  if(drag)return;
  if(wait&&!['sound','help','close'].includes(a))return toast('Le bot joue son coup…');
+ if(a.startsWith('branch'))return branches(+a.slice(6));
  if(a.startsWith('study'))return lesson(...a.slice(5).split('-').map(Number));
+ if(a.startsWith('division'))return setup(divisions[+a.slice(8)][0]);
+ if(a.startsWith('turn')){viewBetter=false;showReply=false;return analyse(+a.slice(4))}
  if(a.startsWith('level'))return setup(+a.slice(5));
  if(a.startsWith('rule'))return rules(+a.slice(4));
  if(a.startsWith('units'))return catalog(false,+a.slice(5));
  if(a.startsWith('tasks'))return catalog(true,+a.slice(5));
+ if(a.startsWith('pack'))return variants(...a.slice(4).split('-').map(Number));
  if(a.startsWith('variants'))return variants(+a.slice(8));
  if(a.startsWith('archive'))return archive(+a.slice(7));
  if(a.startsWith('look')){data.theme=+a.slice(4);save();themeOn();redraw();palette();chime(1,'test');return}
- if(a.startsWith('replay')){record=data.records[+a.slice(6)];historyTurns=restore(record.turns);data.level=record.level;viewBetter=false;return analyse()}
+ if(a.startsWith('replay')){record=data.records[+a.slice(6)];historyTurns=restore(record.turns);data.level=record.level;return openReview()}
  if(a.startsWith('move'))return submit(+a.slice(4));
  if(a.startsWith('anchor')){
  const w=a.slice(6);
@@ -393,6 +404,14 @@ function act(a){
  if(a==='assist'&&mode==='duel')resetInput();
  redraw();return settings();
  case 'help':return rules();
+ case 'ladder':return ladder();
+ case 'continue':{
+  const next=nextExercise()||[0,seriesOrder[0][0]];
+  if(data.practice?.id===next[0]&&data.practice.v===next[1]){
+   data.lastPlay='practice';save();return restoreSession()
+  }
+  return lesson(...next)
+ }
  case 'random':{
  const variants=courses.flatMap((_,i)=>range(sets).map(j=>[i,j+1])).filter(([i,z])=>i!==id||z!==v);
  const fresh=variants.filter(([i,z])=>!data.done[key(i,z)]);
@@ -400,7 +419,7 @@ function act(a){
  return lesson(...options[Math.floor(Math.random()*options.length)])}
  case 'demo':return demo();
  case 'compare':return demo(1);
- case 'list':return catalog(!!v);
+ case 'list':return v?variants(id,seriesInfo(id,v).pack):catalog(false);
  case 'nav0':return catalog(false);
  case 'nav1':return catalog(true);
  case 'nav2':case 'quit':return setup();
@@ -410,7 +429,10 @@ function act(a){
  case 'restart':return lesson(id,v,false);
  case 'course':return lesson(id);
  case 'variant':return lesson(id,firstOpen(id));
- case 'next':return !v?id===courses.length-1?catalog(true):lesson(id+1):v<sets?lesson(id,v+1):id===courses.length-1?stats():lesson(id+1,1);
+ case 'next':{
+  if(!v)return id===courses.length-1?catalog(true):lesson(id+1);
+  const next=nextExercise(seriesInfo(id,v).number);return next?lesson(...next):stats()
+ }
  case 'h':case 'v':{const cancel=ori===a&&!wallOnly();guideOpen=false;resetInput();ori=cancel?'p':a;return render()}
  case 'peek':return miloTip();
  case 'hint':return softClue();
@@ -422,10 +444,12 @@ function act(a){
  case 'begin':data.level=pickLevel;return startGame();
  case 'again':return startGame();
  case 'resume':return startGame(true);
- case 'review':viewBetter=false;return analyse();
- case 'better':viewBetter=!viewBetter;return analyse(review);
- case 'prev':viewBetter=false;return analyse(review-1);
- case 'following':viewBetter=false;return review===historyTurns.length-1?stats():analyse(review+1)
+ case 'review':return openReview();
+ case 'overview':return reviewOverview();
+ case 'better':showReply=false;viewBetter=!viewBetter;return analyse(review);
+ case 'reply':viewBetter=false;showReply=!showReply;return analyse(review);
+ case 'prev':viewBetter=false;showReply=false;return review?analyse(review-1):reviewOverview();
+ case 'following':viewBetter=false;showReply=false;return review===historyTurns.length-1?reviewOverview():analyse(review+1)
  }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-a]');if(el)act(el.dataset.a);else if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
@@ -438,7 +462,7 @@ function demo(second=0){
  s=position(id,0);
  const [alt,title,why,solution]=demoLine(id),a=second?solutions(s,id)[0]:alt.length===2?index(alt):alt;
  const after=play(s,a,0);
- hint=iswall(a)?{a,k:1,path:path(after,1)}:{a,path:[a,...path(after,0,true)]};
+ hint=kind()==='force'?{a}:iswall(a)?{a,k:1,path:path(after,1)}:{a,path:[a,...path(after,0,true)]};
  const note=(iswall(a)?desc(a):'Déplacement en '+desc(a))+'. '+(second?solution:why);
  readView(title,'Démonstration · '+(second?'2':'1')+' / 2',note,note+' Le pointillé montre le trajet après ce coup.',
  second?button('demo','Revoir','reset','tool')+button('course','À moi de jouer','play','primary'):button('course','Retour','','tool')+button('compare','Comparer','eye','primary'))
