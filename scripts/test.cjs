@@ -1,11 +1,15 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-vm.runInThisContext(['engine','lessons','academy','positions','extension','tactics','finals','order','series'].map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n'));
+vm.runInThisContext(['engine','lessons','academy','positions','extension','tactics','finals','order','pairs','combinations','series'].map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n'));
 const seen=new Set();let routes=0;
 function solve(t,i,n=0){
  assert(n<24);const sol=solutions(t,i),type=courses[i][1];assert(sol.length>0);
  for(const a of sol){
   if(!iswall(a))assert(moves(t.g,t.p[0],t.p[1]).includes(a))
   let p=play(t,a,0);assert(p);
+  if(type==='pair'&&p.n[0]===1){
+   for(const l of p.pair.lines)solve(step(p,l.b,1),i,n+1);
+   continue
+  }
   if(['race','force'].includes(type)&&!win(p.p[0],0)){
    const b=defensiveReply(p);assert(b!=null&&!win(b,1));p=withReply(p,b)
   }
@@ -19,7 +23,7 @@ for(const i of range(courses.length)){
  const t=position(i,j),label=i+'-'+j,tag=t.p+' '+t.walls.slice().sort();assert(!seen.has(tag),label);seen.add(tag);
  let q=state(nameOf(t.p[0]),nameOf(t.p[1]),'',[20,20]);
  for(let w of t.walls){q=place(q,w,0);assert(q,label)}
- if(i>=36){
+ if(i>=36&&i<40){
   const plan=forcedWins(t,t.left);
   assert.equal(plan.d,t.left);
   assert.deepEqual(plan.actions,[t.first])
@@ -67,3 +71,30 @@ for(let i=36;i<40;i++)for(let j=0;j<=sets;j++){
  scenarios++
 }
 console.log(titles.size+' unique titles, '+scenarios+' verified forced wins.');
+// Rebuild the wall-reply-wall minimax with normal immutable game actions.
+// The offline generator uses a faster mutable graph, never used here.
+let combinations=0;
+for(let i=40;i<44;i++)for(let v=0;v<=15;v++){
+ const t=position(i,v),cert=t.pair;
+ const turns=actionList(t,0).filter(o=>iswall(o.a)).map(o=>{
+  const lines=moves(o.t.g,o.t.p[1],o.t.p[0]).map(b=>{
+   const p=step(o.t,b,1);
+   if(win(b,1))return {b,top:-Infinity};
+   const results=actionList(p,0).filter(opt=>iswall(opt.a)).map(u=>({a:u.a,score:effects(t,u.t).net}));
+   combinations+=results.length;
+   const top=Math.max(...results.map(z=>z.score));
+   return {b,top,choices:results.filter(z=>z.score===top).map(z=>z.a)}
+  });
+  return {a:o.a,lines,score:Math.min(...lines.map(l=>l.top)),immediate:effects(t,o.t).net}
+ }).sort((a,b)=>b.score-a.score);
+ const first=turns[0],counter=turns.find(o=>o.a===cert.trap[0]);
+ assert.equal(first.a,cert.a);assert.equal(first.score,cert.score);assert(first.score>turns[1].score);
+ assert.equal(counter.score,cert.trap[2]);assert.equal(counter.lines.find(l=>l.b===cert.trap[1]).top,counter.score);
+ assert.deepEqual(first.lines.sort((a,b)=>a.b-b.b),cert.lines.slice().sort((a,b)=>a.b-b.b));
+ const w=cert.lines[0].choices[0];
+ if(i===40)assert(w===counter.a&&counter.immediate>=first.immediate);
+ if(i===41)assert(first.immediate===0&&counter.immediate>0);
+ if(i===42)assert(cert.lines.some(l=>l.top===cert.score&&!l.choices.includes(w)));
+ if(i===43)assert(effects(t,place(step(place(t,first.a,0),cert.lines[0].b,1),w,0)).me>0)
+}
+console.log(combinations+' wall/reply/wall combinations verified across 64 positions.');

@@ -89,3 +89,21 @@
  .dialogBody:has(.exerciseItem) .textBtn{grid-area:5/1}
  .dialogBody:has(.exerciseItem) .exerciseItem{grid-column:2;min-height:42px;padding:4px;margin:0;font-size:13px}
 }
+.chapters{grid-template-columns:repeat(11,1fr);gap:3px}
+.chapters button{padding-inline:0}
+.focus .predict{gap:7px;justify-content:center;padding-block:0}
+.focus .predict .caption{order:0}
+.focus .predict .brief{padding:9px 11px;font-size:14px;line-height:1.28}
+.focus .predict .brief span{-webkit-line-clamp:3}
+.answers,.mathTools{display:flex;width:100%;gap:7px;justify-content:space-around;max-width:415px}
+.answers .secondary{flex:1;margin:0;padding:4px;min-height:44px;font:700 19px Space}
+.mathTools .tool{height:36px;font-size:13px;gap:4px}
+.mathTools .tool svg{width:16px}
+.focus .grid .bar.played{outline:2px solid #ffca60;outline-offset:1px}
+@media(max-height:700px),(max-width:355px){
+ .focus .predict{gap:4px}
+ .focus .predict .brief{font-size:13px;padding-block:5px}
+ .focus .predict .brief span{-webkit-line-clamp:3}
+ .answers .secondary{min-height:37px}
+ .mathTools .tool{height:30px;font-size:12px}
+}

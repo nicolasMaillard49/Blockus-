@@ -40,7 +40,11 @@ const names=[
  'L’appât|Le bond préparé|La rencontre|Le saut forcé|La prise d’élan|Le rendez-vous|Le saut à venir|Le contact préparé|La rencontre forcée|Le bond du milieu|Le calcul du saut|La marche commune|L’appui imposé|Le tempo du bond|Le passage obligé',
  'Le piège du contact|La distance sûre|Le refus|Le saut empoisonné|Le faux cadeau|Le pas dangereux|La case offerte|Le refus du saut|Le piège à éviter|La case prudente|L’approche sûre|Le voisin menaçant|Le pas empoisonné|Le contact évité|L’appui refusé',
  'Le départ trompeur|La route jumelle|La ligne de défense|Le calcul des réponses|La variante cachée|L’épreuve des routes|La réponse cachée|La voie robuste|Le choix de ligne|La défense gênante|Le calcul à rebours|Le faux raccourci|Deux pistes égales|La pire réponse|La route garantie',
- 'Le mur de survie|Le barrage ultime|Le temps de construire|La défense exacte|La forteresse|Le dernier mur|L’ultime barrière|Le dernier barrage|La suite exacte|Le seul verrou|Le calcul du mur|Le blocus final|La parade profonde|La forteresse rouge|Le dernier calcul'
+ 'Le mur de survie|Le barrage ultime|Le temps de construire|La défense exacte|La forteresse|Le dernier mur|L’ultime barrière|Le dernier barrage|La suite exacte|Le seul verrou|Le calcul du mur|Le blocus final|La parade profonde|La forteresse rouge|Le dernier calcul',
+ 'La pose prioritaire|La porte avant le mur|L’ordre des travaux|Le premier verrou|Le barrage inversé|Une étape trop tôt|La mauvaise chronologie|La fenêtre de tir|Un détour en deux temps|Le chantier inversé|Le plan réversible|Deux pièces du puzzle|La porte franchie|Le verrou tardif|La priorité absolue',
+ 'La brique muette|Le mur discret|Le premier jalon|La réserve cachée|Le pari du second tour|L’appui invisible|L’ouverture silencieuse|Le faux temps perdu|Les fondations|Le mur sans profit|Le délai utile|La graine du piège|Le barrage en attente|La menace différée|Le piège à retardement',
+ 'Les deux menaces|La réponse mobile|La parade double|Le choix du rouge|Deux portes à guetter|La deuxième cible|L’option de repli|La riposte variable|Le plan de secours|La défense divisée|Deux fins possibles|La fourchette|La bifurcation rouge|Le piège à deux sorties|Le second front',
+ 'Le prix du détour|La dette volontaire|Le tribut du vert|Le calcul partagé|La boucle payante|La rançon du passage|Le coût du second mur|La perte acceptée|Le sacrifice commun|Les mètres sacrifiés|Le mur à double tranchant|Le chemin taxé|La perte maîtrisée|La course à crédit|La victoire coûteuse',
 ];
 const ranks=['Facile','Accessible','Intermédiaire','Difficile','Expert'];
 function seriesInfo(i,j){
@@ -53,7 +57,7 @@ function variants(i,pack){
  const tabs=['Découverte','Pratique','Défi'].map((l,k)=>button('pack'+i+'-'+k,l+(order.slice(k*5,k*5+5).every(z=>data.done[key(i,z)])?' ✓':''),'',k===pack?'current':'')).join('');
  const rows=order.slice(pack*5,pack*5+5).map(j=>{
   const {title,step,number}=seriesInfo(i,j);
-  return button('study'+i+'-'+j,'<span>'+number+'</span><b>'+title+'</b><small>'+ranks[step]+(data.done[key(i,j)]?' ✓':' ›')+'</small>','','item exerciseItem')
+  return button('study'+i+'-'+j,'<span>'+number+'</span><b>'+title+'</b><small>'+(step>=3?'✦ ':'')+ranks[step]+(data.done[key(i,j)]?' ✓':' ›')+'</small>','','item exerciseItem')
  }).join('');
  dialog(courses[i][0],'<div class="divisionTabs">'+tabs+'</div><p class="note">'+courses[i][3]+'</p>'+rows+
  button('study'+i+'-0','Revoir la leçon','book','secondary')+button('tasks'+Math.floor(i/4),'Autres thèmes','puzzle','textBtn'))

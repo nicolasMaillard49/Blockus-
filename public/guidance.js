@@ -47,6 +47,12 @@ function miloQuestion(){
  }
  if(historyTurns.length&&kind()==='route')return path(s,0,true).length===1?'Quelle est la condition exacte pour gagner ?':s.g[s.p[0]][0]===-1?'Depuis chaque bout de cet obstacle, combien de virages restent à faire ?':'Compare deux trajets jusqu’à la prochaine ouverture. Combien de pas de côté exigent-ils ?';
  if(kind()==='race'&&!s.n[0])return 'Recompte les tours jusqu’à chaque arrivée. Qui joue en premier à partir de maintenant ?';
+ if(kind()==='pair')return s.n[0]===1?'Quelle sortie est devenue plus coûteuse à fermer depuis le déplacement du rouge ?':[
+  'Si tu inverses tes deux poses, le rouge peut-il traverser avant la seconde ?',
+  'Quel mur sans effet immédiat prépare un détour plus long au tour suivant ?',
+  'Si le rouge change de direction, quel autre passage peux-tu encore contrôler ?',
+  'Combien de pas peux-tu accepter de perdre si le rouge en perd encore plus ?'
+ ][id-40];
  if(kind()==='force')return historyTurns.length?'Après cette réponse, que se passe-t-il si le rouge cherche à te retarder plutôt qu’à foncer ?':[
  'Combien de tours manque-t-il si tu ne rencontres jamais le rouge ?',
  'Quel départ offrirait deux rangées au rouge pour le prix d’une ?',
@@ -65,6 +71,7 @@ function softClue(){
 function method(){
  const type=training()?kind():'duel';
  const mine=distance(s,0),other=distance(s,1);
+ if(type==='pair')return 'Calcule les pas du rouge moins les tiens, avant et après la séquence. La différence mesure le gain net. Compte le déplacement du rouge entre les deux poses.';
  if(type==='force')return historyTurns.length?'Repars du nombre de coups restants. Pour chaque départ, garde la réponse du rouge la plus gênante et vérifie ta suite.':courses[id][3];
  if(type==='route'){
   const left=path(s,0,true).length;

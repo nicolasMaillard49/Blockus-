@@ -50,7 +50,7 @@ function rules(n=0){
 }
 let page=0,mode='lesson',id=0,v=0,s,historyTurns=[],ori='p',hint=null,feedback='',bad=false,done=false,bonus=0,botTimer,wait=false,finished=false,review=-1,viewBetter=false,record=null;
 const kind=()=>courses[id][1],training=()=>mode==='lesson'||mode==='exercise';
-const wallOnly=()=>training()&&(['wall','net','block'].includes(kind())||(kind()==='force'&&s?.n[0]>0));
+const wallOnly=()=>training()&&(['wall','net','block','pair'].includes(kind())||(kind()==='force'&&s?.n[0]>0));
 function resetInput(){
  hint=null;feedback='';bad=false;ori=wallOnly()?([7,25].includes(id)?'v':'h'):'p'
 }
@@ -59,12 +59,12 @@ function lesson(i,variant=0,show=true){
  guideOpen=show;assisted=false;
  stop();id=i;v=variant;page=v?1:0;mode=v?'exercise':'lesson';
  if(!v)data.current=i
- historyTurns=[];s=position(i,v);done=false;bonus=0;resetInput();checkpoint();render()
+ historyTurns=[];s=position(i,v);prediction=forecast(s,id,v);done=false;bonus=0;resetInput();checkpoint();render()
 }
 function checkpoint(){
  if(!training())return;
  data.lastPlay='practice';
- data.practice=done?null:{id,v,assisted,setup:courses[id][5][v],moves:historyTurns.map(h=>h.a)};
+ data.practice=done?null:{id,v,assisted,predict:!!prediction,reply:historyTurns[0]?.b,setup:courses[id][5][v],moves:historyTurns.map(h=>h.a)};
  save()
 }
 function restoreSession(){
@@ -76,9 +76,13 @@ function restoreSession(){
  for(const a of p.moves){
   if(!solutions(s,id).includes(a))return lesson(id,v);
   const h={s,a};historyTurns.push(h);s=play(s,a,0);
+  if(kind()==='pair'&&s.n[0]===1){
+   if(!s.pair.lines.some(l=>l.b===p.reply))return lesson(id,v);
+   h.b=p.reply;s=step(s,h.b,1)
+  }
   if(['race','force'].includes(kind())&&!win(s.p[0],0)){h.b=defensiveReply(s);s=withReply(s,h.b)}
  }
- assisted=p.assisted;guideOpen=!historyTurns.length;done=false;bonus=0;
+ prediction=p.predict&&!historyTurns.length?forecast(s,id,v):null;assisted=p.assisted;guideOpen=!historyTurns.length||['pair','force'].includes(kind());done=false;bonus=0;
  resetInput();render()
 }
 function restore(ts){
@@ -106,15 +110,15 @@ function boardHTML(){
  const turn=(k)=>{
  const name=k?(lessons?'Adversaire':bots[data.level]):'Toi';
  const n=distance(s,k);
- return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||['race','force'].includes(kind())?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
+ return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||['race','force','pair'].includes(kind())?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${(predicting()||(mode==='exercise'&&seriesInfo(id,v).step===2&&!done))?'?':lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
  };
- const active=ori==='p'&&!wait&&!done&&mode!=='review',legal=active?moves(s.g,s.p[0],s.p[1]):[];
+ const active=!predicting()&&ori==='p'&&!wait&&!done&&mode!=='review',legal=active?moves(s.g,s.p[0],s.p[1]):[];
  let cells='',bars='',dots='',coords='',trace='';
  const marks=hint?.path||[];
  for(let i=0;i<81;i++){
  const r=row(i),c=fileOf(i),k=s.p.indexOf(i),spot=legal.includes(i),goal=r===0?'topline':r===8?'bottomline':'';
  const pos='style="--c:'+c+';--r:'+r+'"';
- const light=hint?.a===i,ghost=mode==='review'&&!showReply&&!viewBetter&&historyTurns[review]?.a===i;
+ const light=hint?.a===i,ghost=(predicting()&&prediction.mark===i)||mode==='review'&&!showReply&&!viewBetter&&historyTurns[review]?.a===i;
  const tag=spot?'button':'div';
  cells+=`<${tag} ${pos} class="cell ${goal} ${spot?'legal':''} ${light?'light':''} ${ghost?'ghost':''} ${marks.includes(i)?'route':''}" ${spot?'aria-label="Aller en '+nameOf(i)+'" data-a="move'+i+'"':''}>${k>=0?modelHTML(data.theme,k):spot?'<span class="dot"></span>':goal?'<svg aria-hidden="true" class="chev" viewBox="0 0 20 12"><path d="M3 9 10 3 17 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</${tag}>`;
  if(data.coords){
@@ -133,7 +137,8 @@ function boardHTML(){
  const prev=historyTurns.at(-1);
  s.walls.forEach(w=>bar(w,duel&&prev?.b===w?'recent':''));
  if(mode==='review'&&!showReply&&!viewBetter)bar(historyTurns[review].a,'played');
- if(ori!=='p'&&!done&&!wait&&mode!=='review'){
+ if(predicting())bar(prediction.mark,'played');
+ if(!predicting()&&ori!=='p'&&!done&&!wait&&mode!=='review'){
  for(let i of anchors){
  let w=ori+nameOf(i);if(!fits(s,w))continue;
  dots+=`<button aria-label="${desc(w)}" data-a="anchor${w}" class="anchor" style="--c:${fileOf(i)};--r:${row(i)}"></button>`
@@ -155,7 +160,7 @@ function coach(msg,title='Conseil de Milo'){
 let guideOpen=true,assisted=false;
 function gameMenu(){
  const options=[['nav0','Cours','book'],['nav1','Exercices','puzzle'],['nav2','Jouer contre un bot','game'],['nav3','Bilan et historique','chart']];
- if(!done)options.push(['detail',training()?'Conseil de Milo':'Consignes du duel','target']);
+ if(!done)options.push(['detail',predicting()?'Méthode de calcul':training()?'Conseil de Milo':'Consignes du duel','target']);
  options.push(['themes','Thèmes','eye']);
  if(mode==='lesson')options.push(['demo','Démonstration','eye']);
  options.push(['help','Règles du jeu','help'],['settings','Réglages','gear']);
@@ -163,15 +168,21 @@ function gameMenu(){
 }
 function objective(){
  const start=position(id,v);
+ if(kind()==='pair')return pairGoal(s);
  if(kind()==='force')return s.left===1?'Termine en un coup.':(s.n[0]?'Pose ton mur, puis gagne':'Gagne')+' en '+s.left+' coup'+(s.left>1?'s':'')+' maximum, même contre la meilleure défense.';
+ if(v&&seriesInfo(id,v).step===2){
+  if(kind()==='route')return 'Trouve le chemin le plus court. Le rouge reste fixe.';
+  if(kind()==='net')return 'Maximise le détour du rouge moins ton propre détour.'
+ }
  let goal=courses[id][2];
  if(goal.includes('{gain}'))goal=goal.replace('{gain}',effects(start,play(start,solutions(start,id)[0],0)).net);
  return goal.replace('{steps} coups',path(start,0,true).length===1?'1 coup':path(start,0,true).length+' coups')
 }
 function detail(){
+ if(predicting())return mathHelp();
  const dueling=mode==='duel';
  const text=dueling?'Rejoins la ligne verte en premier. À chaque tour, avance ou pose un mur. Les compteurs indiquent les murs restants et la distance au but.':objective();
- const tip=feedback||(!dueling&&!v?miloQuestion():'');
+ const tip=feedback||(!dueling&&kind()==='pair'?'Gain net = variation de la distance rouge moins variation de ta distance. Le rouge joue une fois entre tes deux poses et cherche à minimiser ton gain.':null)||(!dueling&&!v?miloQuestion():'');
  dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+(selector()&&!hint?.soft?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sur écran tactile, le viseur est au-dessus de ton doigt. Sors le viseur de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?.soft?'Indice de Milo':hint?(dueling?'Suggestion de Milo':'Solution'):'Conseil de Milo'):'')+(hint?.soft?'<p class="note">'+method()+'</p>'+button('reveal',dueling?'Montrer la suggestion':'Montrer la solution','eye','secondary'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'&&!hint?.soft?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
 }
 function positionMilo(){
@@ -194,17 +205,19 @@ function compactInfo(){
  let title=dueling?'Duel contre '+bots[data.level]:v?seriesInfo(id,v).title:courses[id][0];
  let sub=dueling?'Tour '+(historyTurns.length+(wait||done?0:1))+' · '+matchRating+' Elo':(v?'Ex. '+seriesInfo(id,v).number+' · '+ranks[seriesInfo(id,v).step]+' · '+(seriesInfo(id,v).step+1)+'/5':'Leçon '+pad(id+1)+' / '+courses.length);
  const bar='<div class="toolbar">'+button('menu','','list','tool','Menu')+button(dueling?'detail':'list','<span>'+sub+'</span><strong>'+title+'</strong>','','titleButton')+button('settings','','gear','tool','Réglages')+'</div>';
+ if(predicting())return bar+predictionPanel();
  if(done){
   const won=dueling&&win(s.p[0],0);
   const label=dueling?(won?'Victoire':'Défaite')+' · '+eloLabel(record):(v?'Exercice réussi':'Leçon réussie');
   const extra=dueling?0:bonus;
   const next=dueling?'Analyser':v&&!nextExercise()?'Mon bilan':!v&&id===courses.length-1?'Exercices':v?(seriesInfo(id,v).step===4?'Série suivante':'Exercice suivant'):'Leçon suivante';
-  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary',!dueling&&kind()==='force'?'Calcul':'Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
+  return bar+'<div class="dock result"><div class="outcome">'+icon(dueling&&!won?'flag':'check')+label+(extra?' · +'+extra+' XP':'')+'</div><div class="finishbuttons">'+button(dueling?'again':'restart','','reset','tool','Rejouer')+button('summary',!dueling&&['pair','force'].includes(kind())?'Calcul':'Détails','book','tool')+button(dueling?'review':'next',next,'','primary')+'</div></div>'
  }
  let message='',action='detail',tone='';
  if(bad){message=feedback;tone='error'}
  else if(hint){message=feedback;tone='clue'}
  else if(guideOpen)message=dueling?'Vise le haut. Touche une case ou glisse un mur.':objective();
+ if(!dueling&&v&&seriesInfo(id,v).step===0&&guideOpen&&!hint&&!bad&&!historyTurns.length)message=courses[id][0]+' · '+message;
  const caption=message?'<div class="caption '+tone+'">'+button(action,'<span>'+message+'</span>',bad?'help':hint?'bulb':'target','brief')+button('dismiss','','x','tool','Masquer les consignes')+'</div>':'';
  const coachOn=training()||data.assist;
  const extra=!coachOn?button('help','Règles','help'):hint&&!hint.soft?button('hide','Masquer','eye','lit'):'';
@@ -214,6 +227,7 @@ function compactInfo(){
 
 }
 function recap(){
+ if(training()&&kind()==='pair')return pairRecap();
  const dueling=mode==='duel';
  dialog(dueling?'Fin du duel':'À retenir',dueling?'<p>'+historyTurns.length+' tours contre '+bots[data.level]+'. Revois tes décisions coup par coup.</p>':'<p>'+feedback+'</p>'+coach(courses[id][4],'Conseil de Milo')+button(v?'course':'variant',v?'Revoir le cours':'Travailler ce motif',v?'book':'puzzle','textBtn')+(kind()==='force'&&historyTurns.length>1?button('branch0','Comparer les défenses','layers','secondary'):'')+button('close','Compris','check','primary'))
 }
@@ -248,7 +262,7 @@ function nextStep(){
  return opening+'Repère la prochaine ouverture et compte les pas de côté nécessaires pour la rejoindre.';
 }
 function submit(a){
- if(wait||done)return;
+ if(wait||done||predicting())return;
  if(iswall(a)&&!place(s,a,0))return toast('Chaque pion doit garder un passage.');
  if(!iswall(a)&&!moves(s.g,s.p[0],s.p[1]).includes(a))return;
  guideOpen=false;
@@ -257,6 +271,7 @@ function submit(a){
  const type=kind(),sol=solutions(s,id),e=effects(s,t);
  if(!sol.includes(a)){
  let msg;
+ if(type==='pair')return wrong(pairFeedback(s,t));
  if(type==='route'){
  const n=path(t,0,true)?.length;
  msg=n==null?'Cette case te coupe la route.':'Par '+nameOf(a)+', il faudrait '+(1+n)+' coups au lieu de '+path(s,0,true).length+'. Cherche un passage plus direct.'
@@ -272,6 +287,10 @@ function submit(a){
  return wrong(msg)
  }
  const prev=s;historyTurns.push({s,a});s=t;resetInput();
+ if(type==='pair'&&s.n[0]===1){
+  const b=s.pair.lines[0].b;historyTurns.at(-1).b=b;s=step(s,b,1);
+  guideOpen=true;checkpoint();moveSound(a,prev,0);render(prev);return
+ }
  if(['race','force'].includes(type)&&!win(s.p[0],0)){
  const b=defensiveReply(s);historyTurns.at(-1).b=b;s=withReply(s,b);
  }
@@ -331,7 +350,7 @@ function catalog(ex,group){
  group??=Math.floor((ex?(next?.[0]??0):id)/4);
  const progress=next?seriesInfo(...next).number:0;
  const resume=ex?button('continue',next?(exerciseCount()?'Continuer':'Commencer')+' · Exercice '+progress:'Revoir le premier exercice','play','primary')+
- '<p class="note">40 thèmes · 3 séries de 5 par thème. Choisis un thème pour voir les exercices du niveau facile au niveau expert.</p>':'';
+ '<p class="note">44 thèmes · 3 séries de 5 par thème. Les deux derniers défis de chaque série commencent par un calcul.</p>':'';
  const title=ex?'Exercices · '+exerciseCount()+'/'+courses.length*sets:'Cours · '+total(0)+'/'+courses.length;
  const items=courses.slice(group*4,group*4+4).map(([name],x)=>{
  const i=group*4+x,solved=range(sets).filter(j=>data.done[key(i,j+1)]).length;
@@ -369,6 +388,10 @@ modal.addEventListener('change',e=>{if(e.target.type==='range')chime(1,'test')})
 function act(a){
  if(drag)return;
  if(wait&&!['sound','help','close'].includes(a))return toast('Le bot joue son coup…');
+ if(a.startsWith('guess'))return answerForecast(+a.slice(5));
+ if(a==='skipMath')return answerForecast(null);
+ if(a==='mathHelp')return mathHelp();
+ if(a.startsWith('defense'))return tryDefense(+a.slice(7));
  if(a.startsWith('branch'))return branches(+a.slice(6));
  if(a.startsWith('study'))return lesson(...a.slice(5).split('-').map(Number));
  if(a.startsWith('division'))return setup(divisions[+a.slice(8)][0]);
@@ -462,7 +485,7 @@ function demo(second=0){
  s=position(id,0);
  const [alt,title,why,solution]=demoLine(id),a=second?solutions(s,id)[0]:alt.length===2?index(alt):alt;
  const after=play(s,a,0);
- hint=kind()==='force'?{a}:iswall(a)?{a,k:1,path:path(after,1)}:{a,path:[a,...path(after,0,true)]};
+ hint=['force','pair'].includes(kind())?{a}:iswall(a)?{a,k:1,path:path(after,1)}:{a,path:[a,...path(after,0,true)]};
  const note=(iswall(a)?desc(a):'Déplacement en '+desc(a))+'. '+(second?solution:why);
  readView(title,'Démonstration · '+(second?'2':'1')+' / 2',note,note+' Le pointillé montre le trajet après ce coup.',
  second?button('demo','Revoir','reset','tool')+button('course','À moi de jouer','play','primary'):button('course','Retour','','tool')+button('compare','Comparer','eye','primary'))

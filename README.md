@@ -1,6 +1,6 @@
 # Sillage
 
-Jeu de stratégie en français sur une grille de 9 × 9. 40 cours en dix chapitres, 600 exercices en 120 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
+Jeu de stratégie en français sur une grille de 9 × 9. 44 cours en onze chapitres, 660 exercices en 132 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
 
 ## Jouer
 
@@ -8,7 +8,11 @@ Rejoins la ligne verte avant le pion rouge. À chaque tour, déplace ton pion ou
 
 Dans Exercices, le bouton principal ouvre la première position non validée. Chaque thème présente trois séries, Découverte, Pratique et Défi. La difficulté est relative au thème et à la série. Elle est estimée à partir du trajet, des obstacles, des bifurcations ou du calcul forcé. Touche le nom de l’exercice pour rouvrir sa série. Les anciens identifiants de sauvegarde sont conservés indépendamment de ce nouvel ordre.
 
-Le chapitre 10 propose des finales à calculer contre toutes les réponses du rouge. Dans le dernier thème, le premier coup est obligatoirement une pose de mur. Après ce coup, aucun joueur n’a de mur. Le moteur vérifie une victoire forcée dans le nombre de coups annoncé. Après réussite, ouvre Calcul puis Comparer les défenses.
+Chaque série comprend une introduction, une application, une position sans compteur de distance, puis deux calculs suivis d’une mise en pratique. Les calculs peuvent être passés avec Jouer directement. Le mur ou la case en doré représente une hypothèse de calcul.
+
+Le chapitre 10 propose des finales à calculer contre toutes les réponses du rouge. Dans le thème 40, le premier coup est obligatoirement une pose de mur. Après ce coup, aucun joueur n’a de mur. Le moteur vérifie une victoire forcée dans le nombre de coups annoncé. Après réussite, ouvre Calcul puis Comparer les défenses.
+
+Le chapitre 11 travaille l’ordre des murs, le mur préparatoire, la double menace et le sacrifice de trajet. Le rouge joue un déplacement entre deux poses et choisit la réponse qui minimise le gain net maximal. Le critère est la variation des distances (distance du rouge moins celle du vert), en comptant le déplacement du rouge. Ce calcul ne prédit pas l’issue du duel complet. Après une réussite, ouvrir Calcul pour jouer les autres défenses.
 
 Le classement local démarre à 1 000 Elo, avec un coefficient de 32 et un plancher à 100. Les niveaux des bots sont indicatifs. Milo ajuste sa force selon le classement et les cinq derniers résultats, entre 400 et 1 900. Seuls les nouveaux duels terminés modifient le score, y compris les parties avec indices. Le bilan permet de revoir chaque tour et de comparer son coup à une suggestion. La précision est une estimation à un coup.
 
@@ -36,4 +40,4 @@ Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou
 
 ## Tests
 
-Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.
+Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs` et `node scripts/pairs.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.

@@ -33,7 +33,7 @@ data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
 assert(wait);assert.equal(s.p[0],67);events.fn();assert(!wait);
 assert.equal(data.match.turns.length,1);assert(data.match.turns[0][1]!=null);
 const resumed=JSON.stringify(s);
-lesson(0,4);act('hint');act('hide');submit(solutions(s,id)[0]);assert(!done);
+lesson(0,4);act('skipMath');act('hint');act('hide');submit(solutions(s,id)[0]);assert(!done);
 const savedExercise=JSON.stringify(s);
 data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
 assert.equal(v,4);assert.equal(assisted,true);assert.equal(JSON.stringify(s),savedExercise);
@@ -53,6 +53,11 @@ for(const i of range(courses.length)){
  lesson(i);demo();demo(1);
  for(const j of range(sets+1)){
   act('study'+i+'-'+j);assert(!objective().includes('{'));
+  if(predicting()){
+   const q=prediction;assert(q.options.includes(q.answer));assert.equal(q.options.length,4);assert(!/undefined|NaN|Infinity/.test(q.why));
+   assert(!boardHTML().includes('Aller en'));assert(!selector().includes('Pion'));
+   act('guess'+q.answer);assert(!predicting());assert(modal.innerHTML.includes('Bien calculé'));act('close')
+  }
   const grid=boardHTML();act('hint');
   assert.equal(boardHTML(),grid,'hint changed board '+i+'-'+j);
   assert(!/\\b[a-i][1-9]\\b/i.test(feedback+' '+method()));assert(feedback.endsWith('?'));
@@ -62,16 +67,16 @@ for(const i of range(courses.length)){
   assert(done);act('summary');assert(!modal.innerHTML.includes('undefined'));
  }
 }
-assert.equal(exerciseCount(),600);assert.equal(total(0),40);
-assert.equal(xp(),640*20+(data.records[0].won?30:5));
-assert(journal().includes('600 exercices sur 600'));assert(journal().includes('Exercice 12'));
-lesson(2,7);submit(moves(s.g,...s.p).find(a=>!solutions(s,id).includes(a)));
+assert.equal(exerciseCount(),660);assert.equal(total(0),44);
+assert.equal(xp(),704*20+(data.records[0].won?30:5));
+assert(journal().includes('660 exercices sur 660'));assert(journal().includes('Exercice 12'));
+lesson(2,7);act('skipMath');submit(moves(s.g,...s.p).find(a=>!solutions(s,id).includes(a)));
 stats();assert(modal.innerHTML.includes('study2-7'));
-lesson(2,7);submit(solutions(s,id)[0]);stats();assert(!modal.innerHTML.includes('study2-7'));
+lesson(2,7);act('skipMath');submit(solutions(s,id)[0]);stats();assert(!modal.innerHTML.includes('study2-7'));
 const box={left:0,top:0,width:360,height:360};
 for(const w of allWalls){const j=index(w.slice(1));assert.equal(locateWall(box,40*(fileOf(j)+1),40*(row(j)+1),w[0]),w)}
 assert.equal(locateWall(box,-1,50,'h'),null);
-console.log('Pass: saved duel, undo, replay, 7 themes, 640 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
+console.log('Pass: saved duel, undo, replay, 7 themes, 704 hint/solution pairs, XP, Markdown, targeted retries, 128 wall targets.');
 `,context)
 vm.runInContext(`
 const hashes=new Set();
@@ -158,10 +163,10 @@ console.log('Pass: simulated touch drags, matching release, outside release, poi
 vm.runInContext(`
 const allDone=data.done;
 data.done={};
-for(let i=0;i<40;i++)data.done[key(i,0)]=true;
-assert.equal(total(0),40);assert.equal(exerciseCount(),0);
+for(let i=0;i<44;i++)data.done[key(i,0)]=true;
+assert.equal(total(0),44);assert.equal(exerciseCount(),0);
 catalog(true);assert(modal.innerHTML.includes('Commencer · Exercice 1'));
-for(let i=0;i<600;i++){
+for(let i=0;i<660;i++){
  const j=nextExercise();assert.equal(seriesInfo(...j).number,i+1);
  data.done[key(...j)]=true
 }
@@ -202,16 +207,16 @@ for(const n of [...ordered,adaptive]){
  }
 }
 ladder();assert(modal.innerHTML.includes('Rang '));
-console.log('Pass: sequential 600 exercises, saved Elo, 13 rivals, adaptive difficulty, review and legacy replays.')
+console.log('Pass: sequential 660 exercises, saved Elo, 13 rivals, adaptive difficulty, review and legacy replays.')
 `,context)
 vm.runInContext(`
-for(let i=0;i<40;i++)for(let pack=0;pack<3;pack++){
+for(let i=0;i<44;i++)for(let pack=0;pack<3;pack++){
  act('pack'+i+'-'+pack);
  assert.equal((modal.innerHTML.match(/exerciseItem/g)||[]).length,5);
  assert(modal.innerHTML.includes('Facile')&&modal.innerHTML.includes('Expert'))
 }
 for(let i=36;i<40;i++)for(let j=0;j<=15;j++){
- lesson(i,j);
+ lesson(i,j);act('skipMath');
  let count=0;
  while(!done&&count++<15){
   const a=solutions(s,i)[0];
@@ -229,5 +234,41 @@ for(let i=36;i<40;i++)for(let j=0;j<=15;j++){
   assert(modal.innerHTML.includes('class="used"'))
  }
 }
-console.log('Pass: 120 series, all advanced checkpoints and defensive branch comparisons.');
+console.log('Pass: 132 series, all advanced checkpoints and defensive branch comparisons.');
+`,context)
+vm.runInContext(`
+let questionsTested=0,secondWalls=0;
+for(let i=0;i<courses.length;i++)for(let j=1;j<=15;j++){
+ const q=forecast(position(i,j),i,j);
+ assert.equal(!!q,seriesInfo(i,j).step>=3);
+ if(q){
+  questionsTested++;assert.equal(new Set(q.options).size,4);
+  assert(q.options.includes(q.answer));assert(Number.isInteger(q.answer));
+  if(q.mark!=null)assert(actionList(position(i,j),0).some(o=>o.a===q.mark))
+ }
+}
+lesson(43,15);
+assert(predicting());
+data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
+assert(predicting());act('mathHelp');act('close');
+act('guess'+prediction.options.find(n=>n!==prediction.answer));
+assert(assisted&&!predicting());assert(modal.innerHTML.includes('À revoir'));act('close');
+for(let i=40;i<44;i++)for(let j=0;j<=15;j++){
+ lesson(i,j);act('skipMath');
+ const p=s;
+ submit(p.pair.trap[0]);assert(bad);assert(!done);assert(feedback.includes('réponse'));
+ submit(p.pair.a);assert(!done&&s.n[0]===1);
+ assert.equal(s.p[1],p.pair.lines[0].b);
+ const here=JSON.stringify(s);data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();
+ assert.equal(JSON.stringify(s),here);
+ submit(solutions(s,i)[0]);assert(done);act('summary');
+ assert(modal.innerHTML.includes('Essaie une autre défense'));
+ const points=xp();
+ for(const l of p.pair.lines.slice(1)){
+  act('defense'+l.b);assert.equal(s.p[1],l.b);assert(!done);assert.equal(s.n[0],1);
+  data=JSON.parse(localStorage.getItem('sillage2'));restoreSession();assert.equal(s.p[1],l.b);
+  submit(l.choices[0]);assert(done);assert.equal(xp(),points);secondWalls++
+ }
+}
+console.log(questionsTested+' predictions, '+secondWalls+' alternate defences and saved reply checks passed.');
 `,context)

@@ -35,6 +35,7 @@ const finals=[
 ];
 for(const [title,goal,tip,summary] of finals)courses.push([title,'race',goal,tip,summary,[]]);
 function demoLine(i){
+ if(i>=40)return pairDemo(i);
  if(demos[i])return demos[i];
  const p=position(i,0),best=solutions(p,i),a=best[0],choices=actionList(p,0).filter(o=>!best.includes(o.a)&&iswall(o.a)===iswall(a));
  const score=t=>iswall(a)?effects(p,t).net:-path(t,0,true).length;

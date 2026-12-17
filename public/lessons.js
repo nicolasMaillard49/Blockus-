@@ -63,11 +63,13 @@ const courses=[
 ["h5 b4 hc4 ve7","i5 d4 hb4 hf4","b5 h4 hf4 vd7"]]
 ];
 function position(id,v){
+ if(id>=40)return pairPosition(id,v)
  if(id>=36)return forcePosition(id,v)
  const [a,b,...w]=courses[id][5][v].split(' ');
  return state(a,b,w.join(' '),['route','jump','flank'].includes(courses[id][1])?[0,0]:[1,0])
 }
 function solutions(s,id){
+ if(id>=40)return pairSolutions(s)
  if(id>=36)return s.first!=null?[s.first]:forcedWins(s,s.left).actions
  const kind=courses[id][1],list=actionList(s,0);
  if(kind==='route'){

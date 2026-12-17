@@ -67,7 +67,7 @@ function abortDrag(){
  clearSight()
 }
 document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||wait||done||modal.open||drag)return;
+ if(predicting()||!e.isPrimary||e.button!==0||wait||done||modal.open||drag)return;
  clearSight();
  const grid=document.querySelector('.focus .grid');
  if(!grid||!s.n[0])return;
@@ -80,7 +80,7 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
  if(!drag){
-  if(e.pointerType!=='mouse'||ori==='p'||wait||done||modal.open)return;
+  if(predicting()||e.pointerType!=='mouse'||ori==='p'||wait||done||modal.open)return;
   const grid=e.target.closest('.focus .grid');
   if(!grid){clearSight();return}
   grid.classList.add('aiming');
