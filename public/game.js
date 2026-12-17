@@ -332,7 +332,7 @@ function queueReply(h,animate=false,star=false){
  const persist=blocked()?saveSiege:saveMatch;
  wait=true;persist();render(animate?h.s:undefined);
  botTimer=setTimeout(()=>{
- const b=blocked()?siegeDefense(s):rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
+ const b=blocked()?siegeDefense(s,historyTurns):rivalMove(s,data.level,matchRating);h.b=b;s=play(s,b,1);wait=false;
  if(win(s.p[1],1))return finish(false,t);
  persist();moveSound(b,t,1);render(t)
  },star?1120:iswall(h.a)?680:490)

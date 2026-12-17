@@ -153,3 +153,22 @@ switchGuest();assert.equal(siegeCount(),0);startSiege(33);submit(49);events.fn()
 assert.equal(snapshot,localStorage.getItem('sillage2'));switchGuest();assert.equal(siegeCount(),1)
 `);
 console.log('Pass: suspended reply, multi-save, win, loss, retry, resignation, Markdown and guest isolation.');
+
+// A save from before the fix contains an actual c3/d3 loop on challenge 32.
+// Keep the past intact and play the pending reply with the new defence.
+run(`
+const prior=[['hb3','a5'],['c3','a4'],['c4','b4'],['a4','c4'],['a5','c3'],['a6','d3'],
+ ['b6','c3'],['c6','d3'],['c7',null]];
+data.siegeRuns[31]=prior.map(pair=>pair.map(a=>a?.length===2?index(a):a));
+data.lastPlay='blocked';data.siegeLast=31;save()
+`);
+run=boot();
+run(`
+assert(wait&&blocked());assert.equal(siegeId,31);assert.equal(nameOf(s.p[1]),'d3');
+const oldTurns=JSON.stringify(data.siegeRuns[31].slice(0,-1));
+events.fn();assert(!wait);assert.equal(JSON.stringify(data.siegeRuns[31].slice(0,-1)),oldTurns);
+assert.equal(historyTurns.length,9);
+assert.equal(nameOf(s.p[1]),'e3');
+assert.equal(data.elo,1590)
+`);
+console.log('Pass: Cerbère exits an existing c3/d3 loop after reload without rewriting past moves.');

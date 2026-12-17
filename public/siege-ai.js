@@ -37,8 +37,34 @@ function siegeOptions(pos,k,wide=false){
  }
  return options.sort((x,y)=>y.value-x.value)
 }
-function siegeDefense(pos){
- const root=siegeOptions(pos,1);
+// Only count visits on the current wall layout. A newly placed wall can
+// legitimately force the pawn back through a square it just left.
+function siegeCandidates(pos,turns){
+ const options=siegeOptions(pos,1);
+ if(options.length===1)return options;
+ const safe=options.filter(o=>o.value!==-100000);
+ const steps=(safe.length?safe:options).filter(o=>!iswall(o.a));
+ if(!steps.length)return safe.length?safe:options;
+ const before=distance(pos,1);
+ const ahead=steps.filter(o=>distance(o.t,1)<before);
+ // If every move loses next turn, still race instead of picking the first
+ // neighbour in grid order. Never spend the last turn on a pointless wall.
+ if(!safe.length)return [steps.sort((a,b)=>distance(a.t,1)-distance(b.t,1))[0]];
+ // A hypothetical future wall can make the same retreat look best at
+ // every horizon. With an empty stock, commit to an open route instead.
+ if(!pos.n[1]&&ahead.length)return ahead;
+ const visited=new Set();
+ for(let j=turns.length-1;j>=0;j--){
+  const {s:prev,a}=turns[j];
+  // The human may have placed the last wall just BEFORE the bot's step.
+  if(prev.walls.length+Number(iswall(a))!==pos.walls.length)break;
+  visited.add(prev.p[1])
+ }
+ const fresh=safe.filter(o=>iswall(o.a)||!visited.has(o.a));
+ return fresh.length?fresh:safe
+}
+function siegeDefense(pos,turns=[]){
+ const root=siegeCandidates(pos,turns);
  if(root.length===1)return root[0].a;
  // Three plies with opponent cutoffs. The order and tiebreaks are deterministic.
  let best=root[0].a,score=-Infinity;
