@@ -17,7 +17,7 @@ body{position:fixed;inset:0;min-height:0;-webkit-text-size-adjust:100%;isolation
 .focus .reading .finishbuttons .primary{padding:7px;min-width:55px}
 .focus .reading .finishbuttons{order:2}
 @media(max-aspect-ratio:1.09999){
- .focus{--top:56px;--feet:clamp(172px,calc(var(--room) - 100vw - 130px),202px);--b:min(calc(100vw - 10px),calc(var(--room) - var(--top) - var(--feet) - 82px))}
+ .focus{--top:56px;--feet:clamp(172px,calc(var(--room) - 100vw - 130px),202px);--b:min(calc(100vw - 10px),calc(var(--room) - var(--top) - var(--feet) - 20px))}
  .focus:not(:has(.selector)){--feet:clamp(156px,calc(var(--room) - 100vw - 130px),192px)}
  .focus .dock:has(.selector){gap:6px;padding-top:1px}
  .focus .dock:has(.selector) .playtools button{min-height:43px;gap:2px}
@@ -28,7 +28,7 @@ body{position:fixed;inset:0;min-height:0;-webkit-text-size-adjust:100%;isolation
  .focus .reading .brief span{-webkit-line-clamp:3}
 }
 @media(max-aspect-ratio:1.09999) and (max-height:720px),(max-aspect-ratio:1.09999) and (min-aspect-ratio:.7){
- .focus{--top:50px;--feet:146px;--b:min(calc(100vw - 8px),calc(var(--room) - var(--top) - var(--feet) - 69px))}
+ .focus{--top:50px;--feet:146px;--b:min(calc(100vw - 8px),calc(var(--room) - var(--top) - var(--feet) - 18px))}
  .focus:not(:has(.selector)){--feet:138px}
  .focus .dock:has(.selector) .playtools button{min-height:35px}
  .focus .dock:has(.selector){gap:4px}

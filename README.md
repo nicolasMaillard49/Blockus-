@@ -42,6 +42,8 @@ Dans Bilan, « Exporter mon historique (.md) » enregistre une copie locale des 
 
 Pendant une partie, le menu en haut à gauche permet de changer de mode. Les consignes se replient au premier coup et le bouton Consignes les affiche de nouveau. Toucher le texte de la consigne ouvre le conseil détaillé.
 
+Un anneau lumineux entoure ton pion. En duel, la réserve de murs figure entre les deux orientations. Touche le titre pour comparer les trajets et les stocks.
+
 Le pion se déplace directement en touchant une case libre indiquée. Pour poser un mur, glisser Horizontal ou Vertical jusqu'à une intersection et relâcher. Le vert indique un emplacement possible, le rouge une pose interdite. Au doigt, la visée est décalée vers le haut pour laisser le mur visible. Sortir le viseur de la grille annule le geste. Il est aussi possible de sélectionner l'orientation puis de viser sur le plateau. Toucher une seconde fois la même orientation revient au déplacement en duel. Les animations peuvent être désactivées dans les réglages.
 
 Touche la tête de Milo qui dépasse à droite pour lire sa question et sa méthode. Le bouton Montrer la solution révèle le coup. En duel, il s’agit d’une suggestion estimée à un tour. Le bilan permet de rejouer les positions ratées jusqu’à une réussite sans aide.

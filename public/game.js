@@ -40,7 +40,7 @@ function rules(n=0){
  ['Traversée','Rejoins la ligne verte en haut avant que le rouge atteigne celle du bas. Toute la rangée compte.','À chaque tour, déplace ton pion d’une case horizontalement ou verticalement, ou pose un mur. En duel, chacun a dix murs.'],
  ['Au contact','Si le pion voisin est accessible, tu peux sauter par-dessus. Un mur entre vous empêche le saut.','Si un mur ou le bord bloque la réception, tu peux passer en diagonale sur un côté libre du pion adverse.'],
  ['Les murs','Glisse Horizontal ou Vertical sur le plateau. Relâche au vert pour poser ton mur. Le viseur flotte au-dessus de ton doigt. En rouge ou hors de la grille, il annule la pose.','Un mur couvre deux cases. Les murs peuvent se toucher, jamais se croiser ni se chevaucher. Chacun doit garder un chemin vers son but.'],
- ['Les distances','En duel, les pas indiquent le plus court chemin sans tenir compte de l’autre pion. Un saut peut changer le résultat.','Dans les leçons de trajet, le rouge reste immobile et les sauts comptent. Touche la tête de Milo au bord de l’écran pour obtenir une piste. La solution reste cachée jusqu’à ta demande.']
+ ['Les distances','Touche le titre du duel pour comparer les trajets. Les distances ignorent les sauts. Le nombre entre les deux orientations indique ta réserve de murs.','Dans les leçons de trajet, le rouge reste immobile et les sauts comptent. Touche la tête de Milo au bord de l’écran pour obtenir une piste. La solution reste cachée jusqu’à ta demande.']
  ];
  const [title,p,q]=parts[n];
  dialog('Règles · '+(n+1)+' / 4','<h3>'+title+'</h3><p>'+p+'</p><p>'+q+'</p><div class="actions">'+(n?button('rule'+(n-1),'Retour','','secondary'):'')+button(n===3?'close':'rule'+(n+1),n===3?'Compris':'Suite','','primary')+'</div>')
@@ -104,11 +104,11 @@ function saveMatch(shown=false){
  data.match=finished?null:{rating:matchRating,shown,turns:historyTurns.map(h=>[h.a,h.b]),level:data.level};save()
 }
 function boardHTML(){
- const lessons=training()||mode==='demo',duel=mode==='duel';
- const turn=(k)=>{
- const name=k?(lessons?'Adversaire':bots[data.level]):'Toi';
- const n=distance(s,k);
- return `<div class="player ${k?'enemy':'you'}"><span class="marker"></span><strong>${name}</strong>${!k&&!done&&mode!=='review'&&!wait?'<span class="turn">À toi</span>':wait&&k?'<span class="turn">Réflexion…</span>':''}<span class="spacer"></span>${!lessons||['race','force','pair'].includes(kind())?'<span title="Murs restants">'+icon('wall',18)+s.n[k]+'</span>':''}<span title="Distance au but">${icon('route',17)}${(predicting()||(mode==='exercise'&&seriesInfo(id,v).step===2&&!done))?'?':lessons&&kind()==='route'&&!k?path(s,0,true).length:n} pas</span></div>`
+ const duel=mode==='duel';
+ const piece=k=>{
+  const label=(k?'Pion adverse':'Ton pion')+' en '+nameOf(s.p[k]);
+  const ring=k?'':'<i aria-hidden="true" class="myRing"></i>';
+  return '<span role="img" aria-label="'+label+'">'+ring+modelHTML(data.theme,k)+'</span>'
  };
  const active=!predicting()&&ori==='p'&&!wait&&!done&&mode!=='review',legal=active?moves(s.g,s.p[0],s.p[1]):[];
  let cells='',bars='',dots='',coords='',trace='';
@@ -118,7 +118,7 @@ function boardHTML(){
  const pos='style="--c:'+c+';--r:'+r+'"';
  const light=hint?.a===i,ghost=(predicting()&&prediction.mark===i)||mode==='review'&&!showReply&&!viewBetter&&historyTurns[review]?.a===i;
  const tag=spot?'button':'div';
- cells+=`<${tag} ${pos} class="cell ${goal} ${spot?'legal':''} ${light?'light':''} ${ghost?'ghost':''} ${marks.includes(i)?'route':''}" ${spot?'aria-label="Aller en '+nameOf(i)+'" data-a="move'+i+'"':''}>${k>=0?modelHTML(data.theme,k):spot?'<span class="dot"></span>':goal?'<svg aria-hidden="true" class="chev" viewBox="0 0 20 12"><path d="M3 9 10 3 17 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</${tag}>`;
+ cells+=`<${tag} ${pos} class="cell ${goal} ${spot?'legal':''} ${light?'light':''} ${ghost?'ghost':''} ${marks.includes(i)?'route':''}" ${spot?'aria-label="Aller en '+nameOf(i)+'" data-a="move'+i+'"':''}>${k>=0?piece(k):spot?'<span class="dot"></span>':goal?'<svg aria-hidden="true" class="chev" viewBox="0 0 20 12"><path d="M3 9 10 3 17 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</${tag}>`;
  if(data.coords){
  if(!c)coords+='<span class="rank" '+pos+'>'+(9-r)+'</span>';
  if(r===8)coords+='<span class="file" '+pos+'>'+nameOf(i)[0]+'</span>'
@@ -146,11 +146,12 @@ function boardHTML(){
   const turn=historyTurns[review];
   trace+=replayArrow(s.p[0],viewBetter?hint.a:turn.a,viewBetter?'#65ffc5':'#ffd479')
  }
- return `<section class="arena">${turn(1)}<div class="board"><div class="grid ${ori!=='p'&&!done&&!wait?'wallMode':''}">${cells}${bars}${dots}${coords}${trace}</div></div>${turn(0)}</section>`
+ return `<section class="arena"><div class="board"><div class="grid ${ori!=='p'&&!done&&!wait?'wallMode':''}">${cells}${bars}${dots}${coords}${trace}</div></div></section>`
 }
 function selector(){
  if(done||mode==='review'||(!wallOnly()&&(!s.n[0]||(training()&&kind()!=='race'))))return '';
- return '<div class="selector">'+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join('')+'</div>'
+ const reserve=mode==='duel'?'<span class="reserve" aria-label="'+s.n[0]+' murs restants">'+s.n[0]+'</span>':'';
+ return '<div class="selector">'+['h','v'].map((a,i)=>button(a,(i?'Vertical':'Horizontal'),'',(ori===a?'chosen ':'')+'orientation '+a)).join(reserve)+'</div>'
 }
 function coach(msg,title='Conseil de Milo'){
  return `<div class="coach ${bad?'bad':''}">${milo()}<div><strong>${title}</strong><p aria-live="polite">${msg}</p></div></div>`
@@ -182,9 +183,13 @@ function objective(){
 function detail(){
  if(predicting())return mathHelp();
  const dueling=mode==='duel';
- const text=dueling?'Rejoins la ligne verte en premier. À chaque tour, avance ou pose un mur. Les compteurs indiquent les murs restants et la distance au but.':objective();
+ const text=dueling?'Ton pion est entouré. Rejoins la ligne verte en premier.':objective();
+ const showCounts=dueling||(!predicting()&&(mode!=='exercise'||seriesInfo(id,v).step!==2||done));
+ const stock=k=>dueling?' · '+s.n[k]+' mur'+(s.n[k]===1?'':'s'):'';
+ const steps=k=>training()&&kind()==='route'&&!k?path(s,0,true).length:distance(s,k);
+ const counts=showCounts?'<div class="distances"><span>Ton pion <b>'+steps(0)+' pas'+stock(0)+'</b></span><span>'+(dueling?bots[data.level]:'Pion rouge')+' <b>'+steps(1)+' pas'+stock(1)+'</b></span></div>':'';
  const tip=feedback||(!dueling&&kind()==='pair'?'Gain net = variation de la distance rouge moins variation de ta distance. Le rouge joue une fois entre tes deux poses et cherche à minimiser ton gain.':null)||(!dueling&&!v?miloQuestion():'');
- dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+(selector()&&!hint?.soft?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sur écran tactile, le viseur est au-dessus de ton doigt. Sors le viseur de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?.soft?'Indice de Milo':hint?(dueling?'Suggestion de Milo':'Solution'):'Conseil de Milo'):'')+(hint?.soft?'<p class="note">'+method()+'</p>'+button('reveal',dueling?'Montrer la suggestion':'Montrer la solution','eye','secondary'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'&&!hint?.soft?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
+ dialog(dueling?'Duel contre '+bots[data.level]:courses[id][0],'<p>'+text+'</p>'+counts+(selector()&&!hint?.soft?'<p class="note">Glisse le mur depuis son bouton, ajuste ta visée et relâche pour le poser. Sur écran tactile, le viseur est au-dessus de ton doigt. Sors le viseur de la grille pour annuler.</p>':'')+(tip?coach(tip,bad?'Essaie encore':hint?.soft?'Indice de Milo':hint?(dueling?'Suggestion de Milo':'Solution'):'Conseil de Milo'):'')+(hint?.soft?'<p class="note">'+method()+'</p>'+button('reveal',dueling?'Montrer la suggestion':'Montrer la solution','eye','secondary'):'')+button('close','Reprendre','play','primary')+(mode==='lesson'&&!hint?.soft?button('demo','Démonstration','eye','textBtn'):'')+button('help','Règles du jeu','help','textBtn'))
 }
 function positionMilo(){
  const peek=$('.peek'),tools=$('.playtools');

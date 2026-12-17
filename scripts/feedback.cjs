@@ -33,7 +33,11 @@ let run=boot();
 run(`
 assert.equal(mode,'home');assert(main.innerHTML.includes('Jouer un duel'));
 data.elo=1428;data.done['0-2']=true;data.theme=3;data.sound=false;
-startGame();submit(67);events.fn();act('home');
+startGame();
+assert.equal((boardHTML().match(/myRing/g)||[]).length,1);
+assert(!boardHTML().includes('class="player '));assert(boardHTML().includes('Ton pion en e1'));
+assert(selector().includes('10 murs restants'));act('detail');assert(modal.innerHTML.includes('8 pas'));act('close');
+submit(67);events.fn();assert(boardHTML().includes('Ton pion en e2'));act('home');
 assert(main.innerHTML.includes('Reprendre contre Nova'));
 act('resume');assert.equal(historyTurns.length,1);
 `);

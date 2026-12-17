@@ -91,3 +91,11 @@ body:has(.lobby) .scenery .vista{height:44%;bottom:54%;opacity:.4;mask-image:lin
  .homeActions .practiceLink{min-height:22px}
 }
 @media(min-height:780px) and (max-aspect-ratio:1/1){.deck{width:min(102cqw,136cqh)}}
+/* The marker stays with the moving piece and leaves the gaps between tiles clear. */
+.focus .cell > [role=img]{display:contents;pointer-events:none}
+.myRing{position:absolute;pointer-events:none;z-index:3;inset:-12% -6% -3%;border-radius:100%;border:clamp(1.6px,.51cqw,3px) solid #ffe87a;box-shadow:0 0 0 .25cqw #271d26,0 0 1.65cqw #ffb638bf,inset 0 0 1.3cqw #ffdf6299;background:radial-gradient(ellipse,#33ffc370,transparent 71%)}
+:is([data-look=estate],[data-look=club],[data-look=keep],[data-look=forest]) .myRing{border-color:#ffed93;box-shadow:0 0 0 .28cqw #49340a,0 0 1.5cqw #fcc85d,inset 0 0 1.3cqw #ffdb5290}
+.focus .selector .reserve{align-self:center;display:grid;place-items:center;min-width:28px;height:26px;padding-inline:4px;background:var(--control);color:var(--mint);border-radius:8px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.distances{display:flex;justify-content:space-between;gap:8px;margin:12px 0}
+.distances span{flex:1;background:var(--control);border-radius:12px;padding:10px;font-size:14px}
+.distances b{display:block;color:var(--mint)}.distances span+span b{color:var(--pink)}

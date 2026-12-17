@@ -24,7 +24,7 @@ function animateTurn(before,after,won=false){
  for(let k=0;k<2;k++){
   const from=before.p[k],to=after.p[k];
   if(from===to)continue;
-  const piece=grid.querySelector(k?'.pawn.red':'.pawn.green'),cell=piece.parentElement;
+  const piece=grid.querySelector(k?'.pawn.red':'.pawn.green'),cell=piece.closest('.cell');
   const dx=fileOf(from)-fileOf(to),dy=row(from)-row(to);
   const leap=Math.abs(dx)+Math.abs(dy)>1;
   const delay=end,duration=leap?430:275;
@@ -46,6 +46,7 @@ function animateTurn(before,after,won=false){
   piece.style.zIndex=k?'7':'8';
   const timing={duration,delay,fill:'backwards'};
   rotatePiece(piece,delay,duration,leap);
+  if(!k)cell.querySelector('.myRing')?.animate(frames,timing);
   const a=piece.animate(frames,timing);
   shadow.animate(shade,timing);
   a.onfinish=()=>{shadow.remove();piece.style.zIndex=''};

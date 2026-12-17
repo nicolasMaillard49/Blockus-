@@ -279,7 +279,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
  .focus .dock:has(.selector) .caption .brief{padding-block:3px}
 }
 @media(min-aspect-ratio:11/10){
- .focus{--rail:clamp(285px,25vw,365px);--gutter:clamp(16px,3vw,62px);--b:min(calc(100vw - var(--rail) - var(--gutter)*2 - env(safe-area-inset-left) - env(safe-area-inset-right)),calc(var(--room) - 93px));grid-template-columns:var(--b) var(--rail);grid-template-rows:1fr;justify-content:center;align-content:center;column-gap:var(--gutter);min-height:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ .focus{--rail:clamp(285px,25vw,365px);--gutter:clamp(16px,3vw,62px);--b:min(calc(100vw - var(--rail) - var(--gutter)*2 - env(safe-area-inset-left) - env(safe-area-inset-right)),calc(var(--room) - 30px));grid-template-columns:var(--b) var(--rail);grid-template-rows:1fr;justify-content:center;align-content:center;column-gap:var(--gutter);min-height:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
  .focus .arena{grid-area:1/1}
  .focus .panel{grid-area:1/2;width:100%;display:flex;flex-direction:column;justify-content:center;gap:24px}
  .focus .toolbar,.focus .dock{width:100%}
@@ -294,7 +294,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
  .focus .player span{font-size:15px}
 }
 @media(min-aspect-ratio:11/10) and (max-height:560px){
- .focus{--rail:clamp(255px,39vw,324px);--b:min(calc(100vw - var(--rail) - var(--gutter)*2 - env(safe-area-inset-left) - env(safe-area-inset-right)),calc(var(--room) - 64px))}
+ .focus{--rail:clamp(255px,39vw,324px);--b:min(calc(100vw - var(--rail) - var(--gutter)*2 - env(safe-area-inset-left) - env(safe-area-inset-right)),calc(var(--room) - 24px))}
  .focus .player{height:24px;font-size:13px}
  .focus .player span{font-size:12px}
  .focus .panel,.focus .dock{gap:9px}
