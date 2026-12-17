@@ -1,4 +1,4 @@
-# Sillage
+# Blockus
 
 Jeu de stratégie en français sur une grille de 9 × 9. 44 cours en onze chapitres, 660 exercices en 132 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
 
@@ -48,8 +48,16 @@ Le pion se déplace directement en touchant une case libre indiquée. Pour poser
 
 Touche la tête de Milo qui dépasse à droite pour lire sa question et sa méthode. Le bouton Montrer la solution révèle le coup. En duel, il s’agit d’une suggestion estimée à un tour. Le bilan permet de rejouer les positions ratées jusqu’à une réussite sans aide.
 
-Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou Nature. Dans Nature, les haies fleuries ont les mêmes règles que les murs. Le volume et les animations se règlent depuis la roue dentée. Les modèles des pions sont calculés localement, les sons sont synthétisés après interaction.
+Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou Nature. Dans Nature, les haies fleuries ont les mêmes règles que les murs. Le volume et les animations se règlent depuis la roue dentée. Les sons sont synthétisés après interaction.
+
+## Rendus 3D
+
+La géométrie des pions, des plateaux et des murs est générée dans Blender 4.3 par `scripts/atelier.py`. Les vues orthographiques sont calculées dans Cycles et regroupées en images WebP. La rotation Néon utilise 96 vues par couleur. Les déplacements et les effets de pose sont animés dans le navigateur. Les surfaces tactiles restent alignées sur la grille. Les modèles procéduraux du navigateur prennent le relais en cas de problème de chargement.
+
+Pour recréer les images avec Blender et ImageMagick 7, lancer `bash scripts/render.sh` à la racine du dépôt. Les images compilées sont versionnées dans `public/atelier`. Vercel peut donc servir le jeu directement.
+
+L’origine de production et les anciennes clés de stockage restent inchangées pour préserver les profils locaux. Le mode invité reste distinct du profil principal.
 
 ## Tests
 
-Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Lancer `node scripts/feedback.cjs` pour contrôler les profils, les abandons, les signaux sonores et les vues 3D. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs` et `node scripts/pairs.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.
+Exécuter `node scripts/atelier.cjs` pour contrôler les images et les animations, `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Lancer `node scripts/feedback.cjs` pour contrôler les profils, les abandons, les signaux sonores et les vues 3D. Pour reconstruire la banque, exécuter dans l’ordre `node scripts/bank.cjs`, `node scripts/bank.cjs --extend`, `node scripts/tactics.cjs` puis `node scripts/order.cjs` et `node scripts/pairs.cjs`. Préserver les identifiants des exercices publiés lors des évolutions.

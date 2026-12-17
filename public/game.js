@@ -166,7 +166,7 @@ function gameMenu(){
  options.push(['themes','Thèmes','layers'],['guest',guest?'Quitter le mode invité':'Mode invité','guest']);
  if(mode==='lesson')options.push(['demo','Démonstration','eye']);
  options.push(['help','Règles du jeu','help'],['settings','Réglages','gear']);
- dialog('Sillage', '<div class="gameMenu">'+options.map(([a,l,i])=>button(a,l,i,'item')).join('')+'</div>')
+ dialog('Blockus', '<div class="gameMenu">'+options.map(([a,l,i])=>button(a,l,i,'item')).join('')+'</div>')
 }
 function objective(){
  const start=position(id,v);

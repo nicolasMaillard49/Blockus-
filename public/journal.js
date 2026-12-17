@@ -4,7 +4,7 @@ function stamp(value){
 }
 function journal(){
  const wins=data.records.filter(r=>r.won).length;
- const rows=['# Sillage · Mon historique','','Export du '+stamp(Date.now()),'',
+ const rows=['# Blockus · Mon historique','','Export du '+stamp(Date.now()),'',
   '- '+xp()+' XP', '- Classement local de '+data.elo+' Elo',
   '- '+total(0)+' leçons sur '+courses.length+' et '+exerciseCount()+' exercices sur '+courses.length*sets,
   '- '+wins+' victoires et '+(data.records.length-wins)+' défaites',
@@ -34,7 +34,7 @@ function journal(){
 }
 function exportJournal(){
  const url=URL.createObjectURL(new Blob([journal()],{type:'text/markdown;charset=utf-8'}));
- const a=document.createElement('a');a.href=url;a.download='Historique-Sillage.md';
+ const a=document.createElement('a');a.href=url;a.download='Historique-Blockus.md';
  document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000)
 }

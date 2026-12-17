@@ -13,6 +13,61 @@ function themeOn(){
  document.documentElement.dataset.look=themes[data.theme][0];
  document.querySelector('meta[name=theme-color]').content=['#080c1a','#191713','#060c1b','#081b17','#1a3150','#f4eedd','#082826'][data.theme]
 }
+// Blender/Cycles plates are orthographic, exactly one pitch per tile. The DOM
+// owns all input, legal moves and hints, including while a new style is loading.
+const atelier=new Map();
+function plate(name){
+ if(!atelier.has(name)){
+  const img=new Image();
+  const task=new Promise(resolve=>{
+   img.onload=()=>resolve(img);
+   img.onerror=()=>resolve(null);
+   img.src='atelier/'+name+'.webp'
+  });
+  atelier.set(name,{img,task})
+ }
+ return atelier.get(name).task
+}
+function readyImage(name){
+ const img=atelier.get(name)?.img;
+ return img?.complete&&img.naturalWidth?img:null
+}
+function prepareStage(){
+ if(typeof Image==='undefined')return;
+ const style=data.theme,root=document.documentElement;
+ const home=main.classList.contains('lobby');
+ const key=(home?'stage':'grid')+style;
+ // Keep only the selected board in the JS cache. CSS keeps the last image
+ // visible until its new counterpart is available on the next visit.
+ for(const k of atelier.keys())if(/^(grid|stage)/.test(k)&&k!==key)atelier.delete(k);
+ const target=home?main.querySelector('.deck'):main.querySelector('.grid');
+ if(!target)return;
+ const attach=img=>{
+  if(!img||!target.isConnected||style!==data.theme)return;
+  target.style.setProperty('--plate','url("'+img.src+'")');
+  target.classList.add('carved')
+ };
+ if(readyImage(key))attach(readyImage(key));else plate(key).then(attach);
+ if(!home){
+  root.style.setProperty('--wall-row',style*100/6+'%');
+  if(!readyImage('walls'))plate('walls').then(img=>root.classList.toggle('hasRails',!!img))
+ }
+ if(style!==0&&motionOn()&&!home)plate('motion')
+}
+function blit(canvas,img,col,row,cell){
+ const size=canvas.width,ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,size,size);
+ ctx.drawImage(img,col*cell,row*cell,cell,cell,0,0,size,size)
+}
+function sculpt(canvas,style,side,spin=.35){
+ const sheet=readyImage('models');
+ if(!sheet)return false;
+ const step=style!==0&&spin>.35?Math.min(4,Math.round((spin-.35)/.182)):0;
+ const arc=step&&readyImage('motion');
+ if(arc)blit(canvas,arc,side*4+step-1,style-1,140);
+ else blit(canvas,sheet,side,style,200);
+ return true
+}
 // Orthographic software renderer. The same geometry runs without a GPU context on iOS.
 const models=new Map(),restFrames=new Map();
 function makeMesh(style){
@@ -131,6 +186,7 @@ function makeMesh(style){
  models.set(style,faces);return faces
 }
 function paintModel(canvas,style,side,spin=.35,lift=0){
+ if(sculpt(canvas,style,side,spin))return;
  const size=canvas.width,context=canvas.getContext('2d');
  const key=[style,side,size].join('.');
  if(spin===.35&&restFrames.has(key)){context.putImageData(restFrames.get(key),0,0);return}
@@ -186,14 +242,22 @@ function rasterize(buf,size,style,side,spin,lift=0){
   }
  }
 }
-const spinFrames=160,spinSize=120;
+const TAU_SPIN=2*Math.PI,spinFrames=160,spinSize=120;
 function modelHTML(style,side,preview=false){
- const size=preview?88:style===0?spinSize:156;
+ const size=preview?112:style===0?(failedSpin?spinSize:160):200;
  return '<canvas width="'+size+'" height="'+size+'" class="'+(preview?'sample':'pawn '+(side?'red':'green'))+'" data-model="'+style+'" data-side="'+side+'" aria-hidden="true"></canvas>'
 }
 function drawModels(scope=document){
  for(const el of scope.querySelectorAll('canvas[data-model]'))paintModel(el,+el.dataset.model,+el.dataset.side);
- if(scope===main)syncSpin()
+ if(typeof Image!=='undefined'&&!readyImage('models')){
+  plate('models').then(sheet=>{
+   if(!sheet)return;
+   for(const el of scope.querySelectorAll('canvas[data-model]')){
+    if(el.isConnected&&el.lastFrame==null)sculpt(el,+el.dataset.model,+el.dataset.side)
+   }
+  })
+ }
+ if(scope===main){prepareStage();syncSpin()}
 }
 function rotatePiece(el,wait,duration,leap){
  const style=+el.dataset.model,side=+el.dataset.side,start=performance.now()+wait;
@@ -210,6 +274,7 @@ function rotatePiece(el,wait,duration,leap){
 }
 // The same phase survives rerendering, jumping, and the bot's reply.
 // Limit the cache to one shared pair of 120px turntables (about 18 MiB).
+let failedSpin=false,spinning=false;
 let spinWorker=null,spinHandle=0,spinTime=0,spinLast=0,spinTargets=[];
 const spinCache=new Map();
 function syncSpin(){
@@ -217,9 +282,30 @@ function syncSpin(){
  spinTargets=[];
  const active=data.theme===0&&motionOn()&&!document.hidden;
  if(spinWorker)spinWorker.postMessage(active);
+ if(data.theme!==0){
+  atelier.delete('spin0');atelier.delete('spin1');spinning=false
+ }
  if(!active)return;
  spinTargets=Array.from(main.querySelectorAll('.pawn[data-model="0"]'));
  if(!spinTargets.length)return;
+ if(!failedSpin&&typeof Image!=='undefined'){
+  if(!readyImage('spin0')||!readyImage('spin1')){
+   if(!spinning){
+    spinning=true;
+    Promise.all([plate('spin0'),plate('spin1')]).then(pair=>{
+     if(data.theme!==0)return;
+     spinning=false;failedSpin=pair.some(img=>!img);
+     if(failedSpin)for(const el of spinTargets){
+      el.width=el.height=spinSize;
+      paintModel(el,0,Number(el.dataset.side))
+     }
+     syncSpin()
+    })
+   }
+   return
+  }
+  spinLast=0;spinHandle=requestAnimationFrame(turntableTick);return
+ }
  if(!spinWorker&&spinCache.size<spinFrames&&typeof Worker!=='undefined'){
   try{
    const worker=new Worker('turntable.js?v=8');spinWorker=worker;
@@ -237,12 +323,18 @@ function turntableTick(now){
  spinHandle=0;
  if(document.hidden||!motionOn()||!spinTargets[0]?.isConnected)return;
  const elapsed=spinLast?now-spinLast:0;
- if(!spinLast||elapsed>=(spinWorker||spinCache.size===spinFrames?20:52)){
+ const baked=!failedSpin&&readyImage('spin0')&&readyImage('spin1');
+ if(!spinLast||elapsed>=(baked||spinWorker||spinCache.size===spinFrames?20:52)){
   spinTime+=Math.min(90,elapsed);spinLast=now;
   for(const el of spinTargets){
    const side=Number(el.dataset.side);
    const phase=2*Math.PI*spinTime/(side?6100:5600);
    const angle=(side?-1:1)*(phase-.37*Math.sin(phase));
+   if(baked){
+    const j=Math.round(96*(phase-.46*Math.sin(phase))/TAU_SPIN)%96;
+    if(el.lastFrame!==j){blit(el,readyImage('spin'+side),j%12,Math.floor(j/12),160);el.lastFrame=j}
+    continue
+   }
    const frame=(Math.round(angle*spinFrames/(2*Math.PI))%spinFrames+spinFrames)%spinFrames;
    // While the worker fills in the intermediate views, display a cached
    // nearby angle instead of racing it with another render on the UI thread.
