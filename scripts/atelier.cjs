@@ -12,10 +12,6 @@ function imageFixture(key,w,h){
  assert.deepEqual(size,[w,h]);
  atelier.set(key,{img:{key,complete:true,naturalWidth:w,naturalHeight:h}})
 }
-for(let i=0;i<7;i++){
- imageFixture('grid'+i,900,900);imageFixture('stage'+i,780,520)
-}
-imageFixture('walls',448,644);
 imageFixture('models',400,1400);imageFixture('motion',1120,840);
 imageFixture('spin0',1920,1280);imageFixture('spin1',1920,1280);
 imageFixture('mark',512,512);
@@ -35,7 +31,7 @@ assert.equal(used.size,14+48);
 spinTargets=[probe(0),probe(1)];
 for(let time=1;time<6300;time+=21)turntableTick(time);
 assert.equal(used.size,14+48+192);
-console.log('Pass: 7 boards, 7 stages, walls, 14 models, 48 motion frames, 192 neon views.');
+console.log('Pass: 14 models, 48 motion frames, 192 neon views.');
 `,context)
 const manifest=JSON.parse(fs.readFileSync('public/blockus.webmanifest'));
 assert.equal(manifest.name,'Blockus');

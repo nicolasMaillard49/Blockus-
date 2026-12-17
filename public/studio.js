@@ -13,8 +13,7 @@ function themeOn(){
  document.documentElement.dataset.look=themes[data.theme][0];
  document.querySelector('meta[name=theme-color]').content=['#080c1a','#191713','#060c1b','#081b17','#1a3150','#f4eedd','#082826'][data.theme]
 }
-// Blender/Cycles plates are orthographic, exactly one pitch per tile. The DOM
-// owns all input, legal moves and hints, including while a new style is loading.
+// Use the Blender atlases only for the animated pawns and their previews.
 const atelier=new Map();
 function plate(name){
  if(!atelier.has(name)){
@@ -31,28 +30,6 @@ function plate(name){
 function readyImage(name){
  const img=atelier.get(name)?.img;
  return img?.complete&&img.naturalWidth?img:null
-}
-function prepareStage(){
- if(typeof Image==='undefined')return;
- const style=data.theme,root=document.documentElement;
- const home=main.classList.contains('lobby');
- const key=(home?'stage':'grid')+style;
- // Keep only the selected board in the JS cache. CSS keeps the last image
- // visible until its new counterpart is available on the next visit.
- for(const k of atelier.keys())if(/^(grid|stage)/.test(k)&&k!==key)atelier.delete(k);
- const target=home?main.querySelector('.deck'):main.querySelector('.grid');
- if(!target)return;
- const attach=img=>{
-  if(!img||!target.isConnected||style!==data.theme)return;
-  target.style.setProperty('--plate','url("'+img.src+'")');
-  target.classList.add('carved')
- };
- if(readyImage(key))attach(readyImage(key));else plate(key).then(attach);
- if(!home){
-  root.style.setProperty('--wall-row',style*100/6+'%');
-  if(!readyImage('walls'))plate('walls').then(img=>root.classList.toggle('hasRails',!!img))
- }
- if(style!==0&&motionOn()&&!home)plate('motion')
 }
 function blit(canvas,img,col,row,cell){
  const size=canvas.width,ctx=canvas.getContext('2d');
@@ -257,7 +234,10 @@ function drawModels(scope=document){
    }
   })
  }
- if(scope===main){prepareStage();syncSpin()}
+ if(scope===main){
+  if(typeof Image!=='undefined'&&data.theme!==0&&motionOn()&&!main.classList.contains('lobby'))plate('motion');
+  syncSpin()
+ }
 }
 function rotatePiece(el,wait,duration,leap){
  const style=+el.dataset.model,side=+el.dataset.side,start=performance.now()+wait;

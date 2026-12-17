@@ -1,6 +1,6 @@
 'use strict';
 // Build actual 3D views progressively. A coarse full turn is usable first.
-importScripts('studio.js?v=10');
+importScripts('studio.js?v=11');
 let wake,stride=8,frame=0,paused=true;
 function build(){
  if(paused)return;

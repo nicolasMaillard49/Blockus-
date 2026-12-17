@@ -52,7 +52,7 @@ Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé, Verre, Old Money ou
 
 ## Rendus 3D
 
-La géométrie des pions, des plateaux et des murs est générée dans Blender 4.3 par `scripts/atelier.py`. Les vues orthographiques sont calculées dans Cycles et regroupées en images WebP. La rotation Néon utilise 96 vues par couleur. Les déplacements et les effets de pose sont animés dans le navigateur. Les surfaces tactiles restent alignées sur la grille. Les modèles procéduraux du navigateur prennent le relais en cas de problème de chargement.
+Les plateaux et les murs utilisent les styles CSS et les illustrations SVG des sept thèmes. Les pions et l’icône sont modélisés dans Blender 4.3 par `scripts/atelier.py`. Les vues orthographiques sont calculées dans Cycles et regroupées en images WebP. La rotation Néon utilise 96 vues par couleur. Les déplacements et les effets de pose sont animés dans le navigateur. Les surfaces tactiles restent alignées sur la grille. Les modèles procéduraux du navigateur prennent le relais en cas de problème de chargement.
 
 Pour recréer les images avec Blender et ImageMagick 7, lancer `bash scripts/render.sh` à la racine du dépôt. Les images compilées sont versionnées dans `public/atelier`. Vercel peut donc servir le jeu directement.
 
