@@ -2,7 +2,7 @@
 // Title, exercise type, concept, coaching cue, takeaway and three distinct positions.
 const courses=[
 ["Le plus court chemin","route",
-"Rejoins la ligne verte en {steps} coups. Touche une case marquée pour déplacer ton pion.",
+"Touche les cases marquées pour rejoindre le haut en {steps} coups.",
 "Regarde où finit le mur devant toi. Vise l’extrémité la plus proche pour le contourner sans perdre de temps.",
 "Compte aussi les pas de côté. Deux routes qui montent autant peuvent avoir des longueurs différentes.",
 ["e3 e7 hd5 vf6 hb7 vb4 hg7 hf3","c3 g7 hc4 hd7 vg6 ve5 ha7","f3 c7 hf5 vd5 hb7 vb4 hg7 hc3"]],
@@ -27,7 +27,7 @@ const courses=[
 "Un mur au centre se contourne souvent en un pas de côté. Adossé au bord, il peut en imposer deux.",
 ["g4 a5 hc6 vf5","c3 i4 he6 vb6","f4 a6 hd5 vg4"]],
 ["Prolonger une barrière","wall",
-"Prolonge un mur existant pour imposer {gain} coups de détour aux rouges, sans te ralentir.",
+"Prolonge un mur. Ajoute {gain} pas au rouge et aucun à ton trajet.",
 "Repère le petit espace entre le bord et la barrière. En le fermant, tu obliges le pion à chercher l’autre extrémité.",
 "Le bon mur tire parti des obstacles déjà posés. Pense à vérifier les deux extrémités avant de jouer.",
 ["f5 b4 hc4 ve7","c4 h5 hf5 vd4","g3 b6 hc6 vf5"]],
@@ -64,7 +64,7 @@ const courses=[
 ];
 function position(id,v){
  const [a,b,...w]=courses[id][5][v].split(' ');
- return state(a,b,w.join(' '),[id>=4?1:0,0])
+ return state(a,b,w.join(' '),['route','jump','flank'].includes(courses[id][1])?[0,0]:[1,0])
 }
 function solutions(s,id){
  const kind=courses[id][1],list=actionList(s,0);
@@ -81,7 +81,7 @@ function solutions(s,id){
  const dif=distance(s,1)-distance(s,0);
  if(dif>=0||!s.n[0])return list.filter(o=>!iswall(o.a)&&distance(o.t,0)<distance(s,0)).map(o=>o.a)
  }
- const ws=list.filter(o=>iswall(o.a)&&(id!==7||o.a[0]==='v')&&(kind==='net'||!effects(s,o.t).me)&&(kind!=='block'||distance(o.t,1)>1));
+ const ws=list.filter(o=>iswall(o.a)&&(![7,25].includes(id)||o.a[0]==='v')&&(id!==24||o.a[0]==='h')&&(kind==='net'||!effects(s,o.t).me)&&(kind!=='block'||distance(o.t,1)>1));
  const best=Math.max(...ws.map(o=>effects(s,o.t).net));
  return ws.filter(o=>effects(s,o.t).net===best).map(o=>o.a)
 }

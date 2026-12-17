@@ -6,14 +6,14 @@ function journal(){
  const wins=data.records.filter(r=>r.won).length;
  const rows=['# Sillage · Mon historique','','Export du '+stamp(Date.now()),'',
   '- '+xp()+' XP',
-  '- '+total(0)+' leçons sur 12 et '+(total(1)+total(2))+' exercices sur 24',
+  '- '+total(0)+' leçons sur '+courses.length+' et '+exerciseCount()+' exercices sur '+courses.length*sets,
   '- '+wins+' victoires et '+(data.records.length-wins)+' défaites',
   '', '## Ma progression','','| Motif | Position | Première réussite | Réussites | Erreurs | Indices |',
   '| --- | --- | --- | ---: | ---: | ---: |'];
  courses.forEach(([title],i)=>{
-  for(let j=0;j<3;j++){
+  for(let j=0;j<=sets;j++){
    const k=key(i,j),entry=data.log[k];
-   rows.push('| '+pad(i+1)+' · '+title+' | '+['Cours','Exercice A','Exercice B'][j]+' | '+(entry?.first?stamp(entry.first):data.done[k]?'Validé':'À faire')+' | '+(entry?.count||Number(!!data.done[k]))+' | '+(data.miss[k]||0)+' | '+(data.hints[k]||0)+' |')
+   rows.push('| '+pad(i+1)+' · '+title+' | '+(j?'Exercice '+pad(j):'Cours')+' | '+(entry?.first?stamp(entry.first):data.done[k]?'Validé':'À faire')+' | '+(entry?.count||Number(!!data.done[k]))+' | '+(data.miss[k]||0)+' | '+(data.hints[k]||0)+' |')
   }
  });
  rows.push('','## Mes duels','','Les coups sont présentés du point de vue du pion vert. Les distances après chaque tour ignorent les sauts.','');

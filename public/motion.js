@@ -45,6 +45,7 @@ function animateTurn(before,after,won=false){
   const shadow=document.createElement('i');shadow.className='footprint';cell.appendChild(shadow);
   piece.style.zIndex=k?'7':'8';
   const timing={duration,delay,fill:'backwards'};
+  rotatePiece(piece,delay,duration,leap);
   const a=piece.animate(frames,timing);
   shadow.animate(shade,timing);
   a.onfinish=()=>{shadow.remove();piece.style.zIndex=''};

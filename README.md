@@ -1,6 +1,6 @@
 # Sillage
 
-Jeu de stratégie en français sur une grille de 9 × 9. Douze cours interactifs, vingt-quatre exercices et trois niveaux de duel contre des bots.
+Jeu de stratégie en français sur une grille de 9 × 9. 36 cours interactifs en neuf chapitres, 432 exercices et trois niveaux de duel contre des bots.
 
 ## Jouer
 
@@ -23,3 +23,11 @@ Dans Bilan, « Exporter mon historique (.md) » enregistre une copie locale des 
 Pendant une partie, le menu en haut à gauche permet de changer de mode. Les consignes se replient au premier coup et le bouton Consignes les affiche de nouveau. Toucher le texte de la consigne ouvre le conseil détaillé.
 
 Pour poser un mur, glisser Horizontal ou Vertical jusqu'à une intersection et relâcher. Le vert indique un emplacement possible, le rouge une pose interdite. Sortir de la grille annule le geste. Il est aussi possible de sélectionner l'orientation puis de toucher l'intersection. Les animations peuvent être désactivées dans les réglages.
+
+Le bouton Indice affiche une question de Milo. Touche la question pour lire une méthode. Le bouton Montrer la solution révèle le coup. En duel, il s’agit d’une suggestion estimée à un tour. Le bilan permet de rejouer les positions ratées jusqu’à une réussite sans aide.
+
+Dans Thèmes, choisis Néon, Citadelle, Orbite, Club privé ou Verre. Le volume et les animations se règlent depuis la roue dentée. Les modèles des pions sont calculés localement, les sons sont synthétisés après interaction.
+
+## Tests
+
+Exécuter `node scripts/test.cjs` pour valider la banque de positions et `node scripts/session.cjs` pour le parcours, les indices, le journal et la reprise de partie. Le générateur déterministe `node scripts/bank.cjs` reconstruit les positions. Préserver les identifiants des exercices publiés lors des évolutions.
