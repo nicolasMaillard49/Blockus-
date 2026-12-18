@@ -407,7 +407,7 @@ function archive(j){
  dialog('Mes duels',items?'<p>Touche une partie pour revoir tes coups.</p>'+items+'<div class="actions">'+(j?button('archive'+(j-4),'Plus récents','','secondary'):'')+(j+4<data.records.length?button('archive'+(j+4),'Plus anciens','','secondary'):'')+'</div>':'<p>Termine un duel pour analyser tes coups.</p>'+button('nav2','Jouer un duel','game','primary'))
 }
 function settings(){
- dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+button('testSound',data.sound&&data.volume?'Tester le son':'Activer et tester le son','sound','secondary')+'<span class="audioNote" data-sound-status role="status">Si le jeu reste muet, essaie la sortie multimédia.</span>'+toggle('useMedia','Sortie multimédia',!!data.useMedia)+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations et décors',data.motion!==false)+toggle('assist','Indices en duel',data.assist))
+ dialog('Réglages',button('themes','Thèmes <small>'+themes[data.theme][1]+'</small>','eye','item')+toggle('sound','Effets sonores',data.sound)+(data.sound?'<label class="volume">Volume <input type="range" min="0" max="100" value="'+data.volume+'"></label>':'')+button('testSound',data.sound&&data.volume?'Tester le son':'Activer et tester le son','sound','secondary')+'<span class="audioNote" data-sound-status role="status">Si le jeu reste muet, essaie la sortie multimédia.</span>'+toggle('useMedia','Sortie multimédia',!!data.useMedia)+toggle('coords','Coordonnées du plateau',data.coords)+toggle('motion','Animations et décors',data.motion!==false)+toggle('assist','Indices en duel',data.assist)+offlineItem())
 }
 function palette(){
  dialog('Thèmes',themes.map(([tag,title,caption],i)=>button('look'+i,modelHTML(i,0,true)+'<div>'+title+'<small>'+caption+'</small></div>'+(i===data.theme?icon('check'):''),'','item theme '+tag+(i===data.theme?' current':''))).join('')+button('close','Valider','check','primary'))
@@ -460,6 +460,8 @@ function act(a){
  case 'summary':return recap();
  case 'dismiss':guideOpen=false;if(hint)hint=null;bad=false;feedback='';return render();
  case 'settings':return settings();
+ case 'offline':return offlineDetails();
+ case 'offlineCheck':return prepareOffline(true);
  case 'themes':return palette();
  case 'explain':return dialog('Explication de Milo',coach(readText)+button('close','Retour','check','primary'));
  case 'assistGame':data.assist=!data.assist;save();if(mode==='duel'){resetInput();render()}return setup(pickLevel);

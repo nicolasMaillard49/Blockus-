@@ -2,6 +2,12 @@
 
 Jeu de stratégie en français sur une grille de 9 × 9. 44 cours en onze chapitres, 660 exercices en 132 séries de cinq, douze adversaires fixes et Milo, un bot adaptatif.
 
+## Jouer hors ligne
+
+Ouvre le jeu avec Internet et attends **Prêt hors ligne** dans **Réglages → Installation**. Tu peux ensuite fermer le jeu et le relancer sans connexion. Sur iPhone, si tu ajoutes une icône à l’écran d’accueil depuis Safari, ouvre le jeu depuis cette icône une première fois avec Internet et vérifie le même indicateur. Utilise toujours le même navigateur ou la même app pour retrouver ton profil. Effacer les données du site peut supprimer les sauvegardes et la copie hors ligne.
+
+Vercel lance `node scripts/build-offline.cjs` avant chaque publication. En local, exécuter cette commande après chaque modification avant de servir `public/` sur localhost ou en HTTPS. Le service worker contient la page de démarrage et vérifie les empreintes des fichiers avant d’activer la nouvelle version. Une mise à jour interrompue laisse la précédente disponible. Les données de jeu restent séparées du cache. Les tests de démarrage, d’intégrité et de reprise se lancent avec `node scripts/offline.cjs`.
+
 ## Bloqué
 
 Depuis l’accueil, choisis librement parmi 36 défis contre Cerbère. Chaque position provient d’une suite de coups légaux. Tu arrives entre les tours 8 et 20, avec 8 à 19 murs en place et un trajet plus long que celui de ton adversaire. Gagne la course vers le haut, sans indice ni annulation. Le bouton Position affiche les réserves et les distances hors sauts.

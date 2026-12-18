@@ -1,7 +1,12 @@
 {
   "framework": null,
+  "buildCommand": "node scripts/build-offline.cjs",
   "outputDirectory": "public",
   "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [{"key":"Cache-Control","value":"no-cache, must-revalidate"}]
+    },
     {
       "source": "/(.*)",
       "headers": [
